@@ -50,6 +50,12 @@ interface Platform {
 
     /** Vibrate and beep (rest over). */
     fun alert()
+    /**
+     * Plays one of the app's sounds: "set" (set done), "count" (last 3 s of rest), "rest" (rest over),
+     * "record" and "finish" (workout saved). Only while the app is on screen; silent when sounds are off.
+     */
+    fun sound(kind: String) {}
+    fun setSounds(on: Boolean) {}
     /** The rest timer ran out. In the background Android shows a "Rest over" notification instead. */
     fun restOver() = alert()
     /** When the rest timer ends (null = no rest running). Used to alert while the app is in the background. */
@@ -93,6 +99,10 @@ interface Platform {
 /** Keeps the screen awake while shown. */
 @Composable
 expect fun KeepScreenOn(enabled: Boolean)
+
+/** The app's typeface: Space Grotesk where it is bundled. */
+@Composable
+expect fun appFont(): androidx.compose.ui.text.font.FontFamily
 
 /** System back button / gesture. */
 @Composable

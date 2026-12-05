@@ -145,7 +145,7 @@ internal fun StartCard(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(if (primary) p.acs else p.s1).clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(if (primary) p.ac else p.s2), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(22.dp), tint = if (primary) androidx.compose.ui.graphics.Color.White else p.ac)
+            Icon(icon, null, Modifier.size(22.dp), tint = if (primary) p.onAc else p.ac)
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) { Txt(title, size = 17.sp, weight = FontWeight.SemiBold); Mu(text, Modifier.padding(top = 2.dp), size = 14.sp) }

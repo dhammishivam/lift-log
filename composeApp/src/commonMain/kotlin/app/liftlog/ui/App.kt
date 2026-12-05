@@ -41,6 +41,7 @@ fun App(platform: Platform) {
             if (needsWelcome(st)) st.push(Screen.Welcome)
             platform.setActionHandler { st.handleAction(it) }
             launch { snapshotFlow { st.data.settings.crashReports != false }.distinctUntilChanged().collect { platform.setCrashReports(it) } }
+            launch { snapshotFlow { st.data.settings.sounds != false }.distinctUntilChanged().collect { platform.setSounds(it) } }
             launch { snapshotFlow { st.liveInfo() }.distinctUntilChanged().collect { platform.liveWorkout(it) } }
             launch { snapshotFlow { widgetInfo(st.idx, nowMs()) }.distinctUntilChanged().collect { platform.updateWidget(it) } }
             // Files shared into the app, e.g. Hevy's export opened with Lift Log.
@@ -140,7 +141,7 @@ private fun ResumePill(st: AppState) {
     ) {
         Txt(if (a.editId != null) "Editing workout" else "Workout in progress", Modifier.weight(1f), size = 15.sp, weight = FontWeight.SemiBold)
         if (a.editId == null) Txt(clock(st.now - a.start), Modifier.padding(end = 10.dp), size = 20.sp, weight = FontWeight.Bold, color = p.ac)
-        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.ac).padding(horizontal = 14.dp, vertical = 8.dp)) { Txt("Resume", size = 14.sp, weight = FontWeight.SemiBold, color = Color.White) }
+        Box(Modifier.clip(RoundedCornerShape(10.dp)).background(p.ac).padding(horizontal = 14.dp, vertical = 8.dp)) { Txt("Resume", size = 14.sp, weight = FontWeight.SemiBold, color = p.onAc) }
     }
 }
 

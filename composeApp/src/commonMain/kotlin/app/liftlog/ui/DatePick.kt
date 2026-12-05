@@ -39,9 +39,9 @@ private fun PickBox(label: String, value: String, modifier: Modifier, onClick: (
 private fun PickerTheme(content: @Composable () -> Unit) {
     val p = LocalPal.current
     val base = if (p.bg.luminance() < 0.5f) darkColorScheme() else lightColorScheme()
-    MaterialTheme(base.copy(primary = p.ac, onPrimary = androidx.compose.ui.graphics.Color.White, surface = p.s1, onSurface = p.ink,
+    MaterialTheme(base.copy(primary = p.ac, onPrimary = p.onAc, surface = p.s1, onSurface = p.ink,
         surfaceContainerHigh = p.s1, surfaceContainerHighest = p.s2, onSurfaceVariant = p.mu, outline = p.ln, secondaryContainer = p.s2,
-        primaryContainer = androidx.compose.ui.graphics.lerp(p.s2, p.ac, 0.45f), onPrimaryContainer = androidx.compose.ui.graphics.Color.White,
+        primaryContainer = androidx.compose.ui.graphics.lerp(p.s2, p.ac, 0.45f), onPrimaryContainer = p.ink,
         tertiaryContainer = androidx.compose.ui.graphics.lerp(p.s2, p.ac, 0.3f), onTertiaryContainer = p.ink), content = content)
 }
 

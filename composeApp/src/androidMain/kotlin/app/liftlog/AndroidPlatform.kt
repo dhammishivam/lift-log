@@ -12,8 +12,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.VibrationEffect
@@ -132,7 +130,25 @@ class AndroidPlatform(private val act: ComponentActivity) : Platform {
             else @Suppress("DEPRECATION") (ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
             vib.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 250, 120, 250), -1))
         }
-        runCatching { ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80).startTone(ToneGenerator.TONE_PROP_BEEP2, 400) }
+    }
+
+    /* ---------- sounds: short Volt cues, on the media volume so they're heard in headphones over music ---------- */
+    private var soundsOn = true
+    private val pool by lazy {
+        android.media.SoundPool.Builder().setMaxStreams(3).setAudioAttributes(
+            android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
+        ).build()
+    }
+    private val soundIds by lazy {
+        mapOf("set" to R.raw.set_done, "count" to R.raw.countdown, "rest" to R.raw.rest_over, "record" to R.raw.record, "finish" to R.raw.finish)
+            .mapValues { (_, res) -> runCatching { pool.load(ctx, res, 1) }.getOrDefault(0) }
+    }
+    override fun setSounds(on: Boolean) { soundsOn = on; if (on) soundIds }
+    override fun sound(kind: String) {
+        if (!soundsOn || !foreground) return
+        val id = soundIds[kind] ?: return
+        runCatching { pool.play(id, if (kind == "count") 0.7f else 1f, if (kind == "count") 0.7f else 1f, 1, 0, 1f) }
     }
 
     /* ---------- rest alert while the app is in the background ---------- */

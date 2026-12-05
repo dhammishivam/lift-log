@@ -118,7 +118,7 @@ private fun StepCard(n: Int, s: Step, done: Boolean, actions: @Composable Column
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).card(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(28.dp).clip(CircleShape).background(if (done) p.ok else p.s2), contentAlignment = Alignment.Center) {
-                if (done) Icon(Ic.check, "Done", Modifier.size(16.dp), tint = Color.White)
+                if (done) Icon(Ic.check, "Done", Modifier.size(16.dp), tint = p.onOk)
                 else Txt("$n", size = 14.sp, weight = FontWeight.SemiBold, color = p.mu)
             }
             Spacer(Modifier.width(10.dp))

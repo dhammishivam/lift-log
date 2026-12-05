@@ -125,6 +125,8 @@ data class Settings(
     val name: String? = null,
     /** Send crash reports (Firebase Crashlytics). Off stops them; null means on. */
     val crashReports: Boolean? = null,
+    /** Sounds for sets, rest and records (on unless turned off). */
+    val sounds: Boolean? = null,
     /** The first-open welcome was shown (and finished or skipped). */
     val onb: Boolean? = null,
     /** One-time tips the user has dismissed ("tick", "lock", "order"). */

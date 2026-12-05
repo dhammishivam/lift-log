@@ -59,9 +59,9 @@ fun Btn(
 ) {
     val p = LocalPal.current
     val bg = when (kind) { BtnKind.Primary -> p.ac; BtnKind.Plain -> p.s1; else -> Color.Transparent }
-    val fg = when (kind) { BtnKind.Primary -> Color.White; BtnKind.Danger -> p.fa; else -> p.ink }
+    val fg = when (kind) { BtnKind.Primary -> p.onAc; BtnKind.Danger -> p.fa; else -> p.ink }
     Row(
-        modifier.heightIn(min = if (small) 38.dp else 46.dp).clip(RoundedCornerShape(12.dp)).background(if (enabled) bg else bg.copy(alpha = 0.5f))
+        modifier.heightIn(min = if (small) 38.dp else 46.dp).clip(RoundedCornerShape(50)).background(if (enabled) bg else bg.copy(alpha = 0.5f))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = if (small) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
@@ -83,7 +83,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(if (on) p.ac else p.s1).clickable(onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Txt(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) Color.White else p.mu, maxLines = 1) }
+    ) { Txt(text, size = 14.sp, weight = FontWeight.SemiBold, color = if (on) p.onAc else p.mu, maxLines = 1) }
 }
 
 @Composable
@@ -94,10 +94,10 @@ fun ChipRow(content: @Composable RowScope.() -> Unit) {
 @Composable
 fun <T> Seg(items: List<Pair<T, String>>, sel: T, onSel: (T) -> Unit, modifier: Modifier = Modifier, fill: Boolean = false) {
     val p = LocalPal.current
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(p.s2).padding(3.dp)) {
+    Row(modifier.clip(RoundedCornerShape(50)).background(p.s2).padding(3.dp)) {
         items.forEach { (k, l) ->
             Box(
-                (if (fill) Modifier.weight(1f) else Modifier).heightIn(min = 34.dp).clip(RoundedCornerShape(8.dp))
+                (if (fill) Modifier.weight(1f) else Modifier).heightIn(min = 34.dp).clip(RoundedCornerShape(50))
                     .background(if (k == sel) (if (p.dark) Color(0xFF41464F) else p.bg) else Color.Transparent).clickable { onSel(k) }.padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center,
             ) { Txt(l, size = 13.sp, weight = FontWeight.SemiBold, color = if (k == sel) p.ink else p.mu, maxLines = 1) }
@@ -154,7 +154,7 @@ fun Field(
         if (label != null) Mu(label, Modifier.padding(bottom = 6.dp))
         BasicTextField(
             value, onChange, enabled = enabled, singleLine = singleLine, minLines = minLines,
-            textStyle = TextStyle(color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
+            textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
             keyboardOptions = KeyboardOptions(keyboardType = keyboard),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
@@ -183,7 +183,7 @@ fun NumCell(
     BasicTextField(
         shown, { t -> if (override == null) { text = t; onChange(parseNum(t)) } },
         singleLine = true, readOnly = override != null,
-        textStyle = TextStyle(color = if (override != null) p.ac else p.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        textStyle = TextStyle(fontFamily = LocalFont.current, color = if (override != null) p.ac else p.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         cursorBrush = SolidColor(p.ac),
         keyboardOptions = KeyboardOptions(keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal),
         modifier = modifier,

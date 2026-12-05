@@ -53,7 +53,7 @@ fun LineChart(series: List<Series>, modifier: Modifier = Modifier.fillMaxWidth()
     val tm = rememberTextMeasurer()
     val all = series.flatMap { it.pts }
     Canvas(modifier) {
-        val labelStyle = TextStyle(color = p.mu, fontSize = 13.sp)
+        val labelStyle = TextStyle(fontFamily = LocalFont.current, color = p.mu, fontSize = 13.sp)
         if (all.isEmpty()) {
             val l = tm.measure("No sessions in this range", labelStyle)
             drawText(l, topLeft = Offset((size.width - l.size.width) / 2, (size.height - l.size.height) / 2)); return@Canvas
@@ -236,7 +236,7 @@ fun BalanceRadar(cur: Map<String, Int>, prev: Map<String, Int>, modifier: Modifi
     val axes = listOf("Back", "Chest", "Core", "Shoulders", "Arms", "Legs")
     val mx = maxOf(1, axes.maxOf { maxOf(cur[it] ?: 0, prev[it] ?: 0) }).toFloat()
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = androidx.compose.ui.text.TextStyle(color = p.mu, fontSize = 12.sp)
+    val style = androidx.compose.ui.text.TextStyle(fontFamily = LocalFont.current, color = p.mu, fontSize = 12.sp)
     Canvas(modifier.fillMaxWidth().aspectRatio(1.25f)) {
         val c = Offset(size.width / 2, size.height / 2 + 4.dp.toPx()); val r = minOf(size.width, size.height) * 0.36f
         fun pt(i: Int, f: Float): Offset { val a = (-90.0 + 60.0 * i) * kotlin.math.PI / 180; return Offset(c.x + (r * f * kotlin.math.cos(a)).toFloat(), c.y + (r * f * kotlin.math.sin(a)).toFloat()) }
@@ -281,7 +281,7 @@ fun WeekBars(weeks: List<Double>, modifier: Modifier = Modifier) {
     val p = LocalPal.current
     val top = maxOf(22.0, weeks.maxOrNull() ?: 0.0).toFloat()
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = androidx.compose.ui.text.TextStyle(color = p.mu, fontSize = 10.sp)
+    val style = androidx.compose.ui.text.TextStyle(fontFamily = LocalFont.current, color = p.mu, fontSize = 10.sp)
     Canvas(modifier.fillMaxWidth().height(96.dp)) {
         val h = size.height - 14.dp.toPx(); val n = weeks.size; val gap = 4.dp.toPx(); val bw = (size.width - gap * (n - 1)) / n
         fun y(v: Float) = h - v / top * h

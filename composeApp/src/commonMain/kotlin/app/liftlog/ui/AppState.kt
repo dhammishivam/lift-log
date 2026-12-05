@@ -135,11 +135,14 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
         if (restEnd <= nowMs()) stopRest() else platform.setRestEnd(restEnd)
     }
 
+    private var countedSec = -1
     fun tick() {
         now = nowMs()
-        if (restEnd > 0 && now >= restEnd) { stopRest(); platform.restOver(); say("Rest over. Next set!") }
+        // 3, 2, 1: a short tick for each of the last three seconds of rest.
+        if (restEnd > 0) { val left = ((restEnd - now + 999) / 1000).toInt(); if (left in 1..3 && left != countedSec) { countedSec = left; platform.sound("count") } }
+        if (restEnd > 0 && now >= restEnd) { stopRest(); platform.sound("rest"); platform.restOver(); say("Rest over. Next set!") }
         val t = timer
-        if (t != null && t.tgt > 0 && now - t.start >= t.tgt * 1000) { platform.alert(); finishTimer(true) }
+        if (t != null && t.tgt > 0 && now - t.start >= t.tgt * 1000) { platform.sound("rest"); platform.alert(); finishTimer(true) }
     }
 
     fun finishTimer(full: Boolean) {
@@ -249,6 +252,7 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
         store.setActive(null); stopRest(); timer = null
         stack.clear(); tab = Tab.History; hv = "list"; wsel = 11
         val recs = idx.prm[id]?.n ?: 0
+        if (a.editId == null) platform.sound(if (recs > 0) "record" else "finish")
         if (a.editId == null && recs > 0 && celebrations) { celebration = Celebration("champ", count(recs, "new record") + "!", "${w.title} saved", Mascots.quip("champ")); platform.celebrate() }
         // A new workout opens with its own "Workout complete" summary, so only edits and celebrations-off need a toast.
         else if (a.editId != null) say("Workout updated")

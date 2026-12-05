@@ -27,3 +27,13 @@ actual fun SystemBars(dark: Boolean) {
         act.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }
+
+private val SpaceGrotesk = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(app.liftlog.R.font.space_grotesk_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(app.liftlog.R.font.space_grotesk_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+    androidx.compose.ui.text.font.Font(app.liftlog.R.font.space_grotesk_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(app.liftlog.R.font.space_grotesk_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+)
+
+@Composable
+actual fun appFont(): androidx.compose.ui.text.font.FontFamily = SpaceGrotesk

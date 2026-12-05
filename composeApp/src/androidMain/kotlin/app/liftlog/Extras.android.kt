@@ -132,6 +132,8 @@ object LiveNotifier {
         val sets = if (i.total > 0) "${i.done} of ${count(i.total, "set")}" else null
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
+            // Volt lime: the whole card while resting (a running workout's notification may fill its background), the accent otherwise.
+            .setColor(VOLT).setColorized(resting)
             .setOngoing(true).setOnlyAlertOnce(true).setAutoCancel(false)
             .setContentIntent(openApp(ctx))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -144,7 +146,7 @@ object LiveNotifier {
                 val total = (i.restTotal ?: (i.restEnd!! - now)).coerceAtLeast(1L)
                 val left = i.restEnd!! - now
                 val text = i.exName?.let { "Up next: $it · ${i.setLine}" } ?: "Rest, then finish when you're ready."
-                b.setContentTitle("Resting · ${fmtLeft(left)} left").setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
+                b.setContentTitle("Rest ${fmtLeft(left)}").setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                     .setWhen(i.restEnd).setChronometerCountDown(true)
                     .setProgress(1000, (1000 * (total - left) / total).toInt().coerceIn(0, 1000), false)
                 b.addAction(action(ctx, "−15s", "minus", 21)); b.addAction(action(ctx, "+15s", "plus", 22)); b.addAction(action(ctx, "Skip rest", "skip", 23))
@@ -168,6 +170,9 @@ object LiveNotifier {
     private fun fmtLeft(ms: Long): String { val s = ((ms + 999) / 1000).toInt(); return "${s / 60}:${(s % 60).toString().padStart(2, '0')}" }
 }
 
+/** Volt lime, the app's accent. */
+const val VOLT = 0xFFC8F031.toInt()
+
 /** Keeps Lift Log running while a workout is in progress, showing [LiveNotifier]'s notification. */
 class WorkoutService : android.app.Service() {
     override fun onBind(intent: Intent?): android.os.IBinder? = null
@@ -181,14 +186,19 @@ class WorkoutService : android.app.Service() {
 
 /** "Rest over" as a heads-up on the lock screen, with the next set and a button to complete it. */
 object RestOver {
-    const val CHANNEL = "rest"
+    /** A channel's sound can't change once created, so the Volt rest sound got a new channel; the old one goes. */
+    const val CHANNEL = "rest_v2"
     const val ID = 7
     fun post(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null) {
+            runCatching { nm.deleteNotificationChannel("rest") }
+            val sound = android.net.Uri.parse("android.resource://${ctx.packageName}/${R.raw.rest_over}")
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Rest timer", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Tells you when your rest is over"; enableVibration(true); vibrationPattern = longArrayOf(0, 250, 120, 250)
+                description = "Tells you when your rest is over, with the next set"; enableVibration(true); vibrationPattern = longArrayOf(0, 250, 120, 250)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setSound(sound, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             })
         }
         val line = LiveNotifier.nextLine(ctx)
@@ -196,7 +206,8 @@ object RestOver {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
-            .setContentTitle("Rest over")
+            .setContentTitle("Rest over. Go!")
+            .setColor(VOLT)
             .setContentText(line?.let { "Next: $it" } ?: "Time for your next set")
             .setAutoCancel(true).setTimeoutAfter(5 * 60_000L)
             .setContentIntent(open)

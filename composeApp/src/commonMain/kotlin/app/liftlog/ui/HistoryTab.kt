@@ -211,7 +211,7 @@ internal fun CalendarView(st: AppState) {
                                     if (ws!!.size == 1) st.push(Screen.WorkoutDetail(ws[0].id))
                                     else st.showMenu("Workouts that day", ws.map { w -> MenuItem(w.title) { st.push(Screen.WorkoutDetail(w.id)) } })
                                 }, contentAlignment = Alignment.Center) {
-                                Txt(d.toString(), size = 16.sp, weight = if (isToday) FontWeight.Bold else FontWeight.SemiBold, color = if (ws != null) Color.White else if (isToday) p.ac else p.ink)
+                                Txt(d.toString(), size = 16.sp, weight = if (isToday) FontWeight.Bold else FontWeight.SemiBold, color = if (ws != null) p.onAc else if (isToday) p.ac else p.ink)
                             }
                         }
                     }

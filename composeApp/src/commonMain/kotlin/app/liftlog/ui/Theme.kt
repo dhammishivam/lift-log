@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.material3.LocalTextStyle
 
 @Immutable
 data class Pal(
@@ -23,12 +25,21 @@ data class Pal(
     val ac: Color, val acs: Color, val ok: Color, val oks: Color,
     val wu: Color = Color(0xFFE8930A), val dr: Color = Color(0xFF9B7BF5), val fa: Color = Color(0xFFEF4444), val pr: Color = Color(0xFFD99A00),
     val dark: Boolean,
+    /** Text and icons on an [ac] fill, and on an [ok] fill: dark on Volt's lime. */
+    val onAc: Color = Color.White, val onOk: Color = Color.White,
 )
 
-val LightPal = Pal(Color(0xFFFFFFFF), Color(0xFFF2F3F5), Color(0xFFE5E7EB), Color(0xFFE3E5E9), Color(0xFF101215), Color(0xFF5F6670),
-    Color(0xFF1764FF), Color(0xFFE7EEFF), Color(0xFF16A34A), Color(0xFFE2F7E9), dark = false)
-val DarkPal = Pal(Color(0xFF0D0E10), Color(0xFF17191C), Color(0xFF23262B), Color(0xFF2A2E34), Color(0xFFF3F5F8), Color(0xFF9097A2),
-    Color(0xFF3D84FF), Color(0xFF132446), Color(0xFF22C55E), Color(0xFF0F2A1A), dark = true)
+/*
+ * "Volt": graphite and electric lime. Dark is the default; in light, lime is too pale for text,
+ * so the accent is a deep olive-lime and lime stays for fills (done sets).
+ */
+val LightPal = Pal(Color(0xFFF7F8F3), Color(0xFFFFFFFF), Color(0xFFE9ECE1), Color(0xFFDDE1D3), Color(0xFF14170F), Color(0xFF5E6455),
+    Color(0xFF4A6300), Color(0xFFEDF5D2), Color(0xFFB4E01A), Color(0xFFEEF7CF), dark = false, onAc = Color.White, onOk = Color(0xFF14170A))
+val DarkPal = Pal(Color(0xFF0E0F0C), Color(0xFF1A1C17), Color(0xFF24271F), Color(0xFF2E3228), Color(0xFFF2F5EC), Color(0xFF9DA392),
+    Color(0xFFC8F031), Color(0xFF26300F), Color(0xFFC8F031), Color(0xFF1F2A0E), dark = true, onAc = Color(0xFF14170A), onOk = Color(0xFF14170A))
+
+/** Space Grotesk on Android (bundled), the system font elsewhere. */
+val LocalFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 
 val LocalPal = staticCompositionLocalOf { LightPal }
 val LocalLb = staticCompositionLocalOf { false }
@@ -37,10 +48,12 @@ val LocalLb = staticCompositionLocalOf { false }
 fun LiftTheme(lb: Boolean, theme: String?, content: @Composable () -> Unit) {
     val dark = when (theme) { "light" -> false; "system" -> isSystemInDarkTheme(); else -> true }
     val p = if (dark) DarkPal else LightPal
-    val scheme = if (dark) darkColorScheme(primary = p.ac, background = p.bg, surface = p.bg, onSurface = p.ink, onBackground = p.ink)
-    else lightColorScheme(primary = p.ac, background = p.bg, surface = p.bg, onSurface = p.ink, onBackground = p.ink)
+    val scheme = if (dark) darkColorScheme(primary = p.ac, onPrimary = p.onAc, background = p.bg, surface = p.bg, onSurface = p.ink, onBackground = p.ink)
+    else lightColorScheme(primary = p.ac, onPrimary = p.onAc, background = p.bg, surface = p.bg, onSurface = p.ink, onBackground = p.ink)
+    val font = app.liftlog.data.appFont()
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalPal provides p, LocalLb provides lb, content = content)
+        CompositionLocalProvider(LocalPal provides p, LocalLb provides lb, LocalFont provides font,
+            LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = font), content = content)
     }
 }
 

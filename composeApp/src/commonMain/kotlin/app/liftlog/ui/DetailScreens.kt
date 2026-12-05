@@ -100,7 +100,7 @@ fun SearchBox(value: String, ph: String, onChange: (String) -> Unit) {
     val p = LocalPal.current
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(12.dp)).background(p.s1).padding(horizontal = 12.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.search, null, Modifier.size(20.dp), tint = p.mu); Spacer(Modifier.width(8.dp))
-        BasicTextField(value, onChange, Modifier.weight(1f), singleLine = true, textStyle = TextStyle(color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
+        BasicTextField(value, onChange, Modifier.weight(1f), singleLine = true, textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
             decorationBox = { inner -> Box { if (value.isEmpty()) Mu(ph, size = 16.sp); inner() } })
     }
 }
@@ -111,7 +111,7 @@ fun ExRow(st: AppState, x: Exercise, sel: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current; val h = st.idx.h[x.id]
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(if (sel) p.ac else p.s2), contentAlignment = Alignment.Center) {
-            if (sel) Icon(Ic.check, null, Modifier.size(20.dp), tint = Color.White) else MuscleThumb(x, Modifier.fillMaxSize())
+            if (sel) Icon(Ic.check, null, Modifier.size(20.dp), tint = p.onAc) else MuscleThumb(x, Modifier.fillMaxSize())
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -321,7 +321,7 @@ fun RoutineEditorScreen(st: AppState, s: Screen.RoutineEditor) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {
                 BasicTextField(r.name, { s.r = s.r.copy(name = it) }, Modifier.fillMaxWidth().padding(vertical = 8.dp), singleLine = true,
-                    textStyle = TextStyle(color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(p.ac),
+                    textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(p.ac),
                     decorationBox = { inner -> Box { if (r.name.isEmpty()) Txt("Routine name", size = 22.sp, weight = FontWeight.SemiBold, color = p.mu); inner() } })
                 Divider()
                 Field("Folder (optional)", r.folder ?: "", { s.r = s.r.copy(folder = it) }, placeholder = "e.g. Split, Home, Cardio")
@@ -357,7 +357,7 @@ private fun DoneHero(st: AppState, w: Workout) {
     val prev = idx.ws.filter { it.id != w.id && it.start < w.start && ((w.routineId != null && it.routineId == w.routineId) || it.title.equals(w.title, true)) }.maxByOrNull { it.start }
     val (streak, _) = idx.weekRuns()
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp).clip(RoundedCornerShape(20.dp)).background(p.acs).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(56.dp).clip(CircleShape).background(p.ac), contentAlignment = Alignment.Center) { Icon(Ic.check, null, Modifier.size(30.dp), tint = Color.White) }
+        Box(Modifier.size(56.dp).clip(CircleShape).background(p.ac), contentAlignment = Alignment.Center) { Icon(Ic.check, null, Modifier.size(30.dp), tint = p.onAc) }
         Txt("Workout complete", Modifier.padding(top = 10.dp), size = 22.sp, weight = FontWeight.Bold)
         Mu("Your ${ordinal(n)} workout${if (streak > 1) " · $streak-week streak" else ""}", size = 15.sp)
         if (prev != null) {

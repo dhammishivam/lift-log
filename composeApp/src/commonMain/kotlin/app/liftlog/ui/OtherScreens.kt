@@ -227,6 +227,9 @@ fun SettingsScreenView(st: AppState) {
             }
             BoxCard("Keep screen on", "Stops your phone sleeping while a workout is open.") { Toggle(set.awake != false) { st.setSettings { it.copy(awake = it.awake == false) } } }
             BoxCard("Celebrations", "A Lift Log mascot cheers when you set a record.") { Toggle(set.cele != false) { st.setSettings { it.copy(cele = it.cele == false) } } }
+            BoxCard("Sounds", "A tick when you finish a set, a 3-2-1 countdown at the end of rest, and a cheer for records. Plays at your media volume.") {
+                Toggle(set.sounds != false) { st.setSettings { it.copy(sounds = it.sounds == false) } }
+            }
             BoxCard("Default rest timer", "Used for exercises you haven't logged before.") {
                 Btn(fmtRest(set.rest), { st.showMenu("Default rest timer", RESTS.map { r -> MenuItem(fmtRest(r), on = r == set.rest) { st.setSettings { it.copy(rest = r) } } }) }, icon = Ic.clock)
             }
@@ -379,7 +382,7 @@ fun CoachScreen(st: AppState) {
                 val t = st.coachTurns[i]; val user = t.role == "user"
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
                     Column(Modifier.fillMaxWidth(0.92f).wrapContentWidth(if (user) Alignment.End else Alignment.Start).clip(RoundedCornerShape(14.dp)).background(if (user) p.ac else p.s1).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        if (user) Txt(t.content, size = 15.sp, color = Color.White) else Text(md(stripRoutines(t.content)), color = p.ink, fontSize = 15.sp, lineHeight = 22.sp)
+                        if (user) Txt(t.content, size = 15.sp, color = p.onAc) else Text(md(stripRoutines(t.content)), color = p.ink, fontSize = 15.sp, lineHeight = 22.sp)
                         t.routines?.let { rs ->
                             Btn(if (t.added) "Added" else "Add ${rs.size} routine${if (rs.size > 1) "s" else ""}: ${rs.joinToString(", ") { it.name }}", {
                                 if (!t.added) { rs.forEach { st.store.putRoutine(it) }; st.coachTurns[i] = t.copy(added = true); st.say("${rs.size} routine${if (rs.size > 1) "s" else ""} added to your Workout tab") }
@@ -392,7 +395,7 @@ fun CoachScreen(st: AppState) {
         }
         Divider()
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicTextField(st.coachInput, { st.coachInput = it }, Modifier.weight(1f), maxLines = 5, textStyle = TextStyle(color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
+            BasicTextField(st.coachInput, { st.coachInput = it }, Modifier.weight(1f), maxLines = 5, textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 16.sp), cursorBrush = SolidColor(p.ac),
                 decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp)).background(p.s1).padding(12.dp)) { if (st.coachInput.isEmpty()) Mu("Ask the coach", size = 16.sp); inner() } })
             if (st.coachBusy) Btn("Stop", { st.coachJob?.cancel() }) else Btn("Send", { st.sendCoach(st.coachInput) }, kind = BtnKind.Primary)
         }

@@ -19,3 +19,6 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {}
 /** The status bar follows the host view controller; nothing to do here yet. */
 @Composable
 actual fun SystemBars(dark: Boolean) {}
+
+@Composable
+actual fun appFont(): androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default

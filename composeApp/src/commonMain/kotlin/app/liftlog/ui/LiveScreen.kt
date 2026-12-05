@@ -144,7 +144,7 @@ fun ExerciseCard(st: AppState, ctx: CardCtx, ei: Int, ssi: Pair<Char, Long>?) {
             Icon(Ic.warn, null, Modifier.size(16.dp), tint = p.wu); Spacer(Modifier.width(6.dp)); Txt("No progress in 4 weeks. Try a lighter deload week or a variation.", size = 14.sp, color = p.wu)
         }
         BasicTextField(it.note ?: "", { v -> upd { e -> e.copy(note = v) } }, Modifier.fillMaxWidth().padding(vertical = 2.dp),
-            textStyle = TextStyle(color = p.ink, fontSize = 15.sp), cursorBrush = SolidColor(p.ac),
+            textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 15.sp), cursorBrush = SolidColor(p.ac),
             decorationBox = { inner -> Box { if ((it.note ?: "").isEmpty()) Mu("Add notes here…", size = 15.sp); inner() } })
         Row(Modifier.clickable {
             st.showMenu("Rest timer", RESTS.map { s -> MenuItem(fmtRest(s), on = s == (it.rest ?: 0)) { upd { e -> e.copy(rest = s) } } })
@@ -189,11 +189,11 @@ fun ExerciseCard(st: AppState, ctx: CardCtx, ei: Int, ssi: Pair<Char, Long>?) {
                         Modifier.width(if (T.f.size == 1) 84.dp else if (k == 0) 70.dp else 58.dp), integer = f == "reps" || f == "sec", accentPh = sgHas, filled = !done, override = override)
                 }
                 if (tm) Box(Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).background(if (run) p.ac else p.s2).clickable { toggleTimer(st, ei, si) }, contentAlignment = Alignment.Center) {
-                    Icon(if (run) Ic.stop else Ic.play, if (run) "Stop timer" else "Start timer", Modifier.size(18.dp), tint = if (run) Color.White else p.ac)
+                    Icon(if (run) Ic.stop else Ic.play, if (run) "Stop timer" else "Start timer", Modifier.size(18.dp), tint = if (run) p.onAc else p.ac)
                 }
                 val focus = LocalFocusManager.current
                 if (live) Box(Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).background(if (done) p.ok else p.s2).clickable { focus.clearFocus(); checkSet(st, ei, si) }, contentAlignment = Alignment.Center) {
-                    Icon(Ic.check, "Complete set", Modifier.size(20.dp), tint = if (done) Color.White else p.mu)
+                    Icon(Ic.check, "Complete set", Modifier.size(20.dp), tint = if (done) p.onOk else p.mu)
                 }
             }
         }
@@ -243,8 +243,8 @@ fun checkSet(st: AppState, ei: Int, si: Int) {
             val more = if (now.size > 1) " (+${now.size - 1} more)" else ""
             st.celebration = Celebration(m, "New record!", "${x.name}\n${PRL[k] ?: k}: ${prValue(k, ns, st.lb)}$more", Mascots.quip(m))
         } else st.say("🏆 New record: ${x.name}, " + now.joinToString(", ") { k -> (PRL[k] ?: k).lowercase() })
-        st.platform.celebrate()
-    }
+        st.platform.celebrate(); st.platform.sound("record")
+    } else if (ns.done == true) st.platform.sound("set")
 }
 
 private fun toggleTimer(st: AppState, ei: Int, si: Int) {
@@ -346,7 +346,7 @@ fun FinishScreen(st: AppState, f: Screen.Finish) {
         TopBar("Save workout", left = { IconBtn(Ic.left, "Back", { st.close(f) }) }, right = { Btn("Save", { st.saveWorkout(f) }, kind = BtnKind.Primary, small = true) })
         Body {
             BasicTextField(f.title, { f.title = it }, Modifier.fillMaxWidth().padding(vertical = 8.dp), singleLine = true,
-                textStyle = TextStyle(color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(p.ac))
+                textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold), cursorBrush = SolidColor(p.ac))
             Divider()
             StatsCard(listOf("Duration" to dur((parseNum(f.min) ?: 0.0).toLong() * 60000), "Volume" to wvShort(vol, lb), "Sets" to sets.toString(), "Records" to prs.toString()),
                 Modifier.padding(vertical = 12.dp))
