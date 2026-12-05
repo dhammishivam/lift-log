@@ -53,7 +53,7 @@ private fun inkFor(style: String): ShareInk = when (style) {
     "light" -> ShareInk(LightPal.ink, LightPal.mu, LightPal.ac, LightPal.s1, LightPal)
     "dark" -> ShareInk(DarkPal.ink, DarkPal.mu, DarkPal.ac, DarkPal.s1, DarkPal)
     "blue" -> ShareInk(Color.White, Color.White.copy(alpha = 0.72f), Color(0xFFB9D3FF), Color.White.copy(alpha = 0.12f),
-        DarkPal.copy(bg = Color(0xFF14317F), s2 = Color(0xFF2B4A9A), ac = Color(0xFF9CC2FF)))
+        DarkPal.copy(bg = Color(0xFF173A95), s2 = Color(0xFF3A5FB8), ink = Color.White, ac = Color(0xFFB9D3FF)))
     else -> ShareInk(Color.White, Color.White.copy(alpha = 0.78f), Color(0xFF8DB8FF), Color.Black.copy(alpha = 0.42f),
         DarkPal.copy(bg = Color(0xFF101215), ac = Color(0xFF6EA4FF)))
 }
@@ -159,9 +159,9 @@ private fun ShareArt(c: ShareCard, muscles: Map<String, Double>, tpl: String, st
                 // The body of the card sits in the middle of the space between the header and the footer.
                 Spacer(Modifier.height(14.dp)); Spacer(Modifier.weight(1f))
                 when (tpl) {
-                    "exercises" -> ExercisesArt(c, k, if (story) 12 else 7)
+                    "exercises" -> ExercisesArt(c, k, if (story) 12 else 6)
                     "muscles" -> MusclesArt(muscles, k, story)
-                    "records" -> RecordsArt(c, k, if (story) 6 else 4)
+                    "records" -> RecordsArt(c, k, if (story) 6 else 3)
                     else -> SummaryArt(c, k, story)
                 }
                 Spacer(Modifier.weight(1f)); Spacer(Modifier.height(14.dp))
@@ -212,7 +212,7 @@ private fun ExercisesArt(c: ShareCard, k: ShareInk, max: Int) {
     Spacer(Modifier.height(10.dp))
     val recs = c.records.map { it.exercise }.toSet()
     c.lines.take(max).forEach { l ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt((if (l.name in recs) "🏆 " else "") + l.name, size = 13.sp, weight = FontWeight.SemiBold, color = k.ink, maxLines = 1, lineHeight = 16.sp)
                 Txt(l.detail, size = 11.sp, color = k.mu, maxLines = 1, lineHeight = 14.sp)
@@ -225,9 +225,8 @@ private fun ExercisesArt(c: ShareCard, k: ShareInk, max: Int) {
 @Composable
 private fun MusclesArt(muscles: Map<String, Double>, k: ShareInk, story: Boolean) {
     val shades = volumeShades()
-    Box(Modifier.fillMaxWidth().padding(horizontal = if (story) 0.dp else 24.dp)) {
-        BodyMap(muscles.mapValues { sessionLevel(it.value) }, shades, maxWidth = 312.dp)
-    }
+    // Sized so the figure, the muscle list and the footer all fit on a 4:5 post.
+    BodyMap(muscles.mapValues { sessionLevel(it.value) }, shades, maxWidth = if (story) 300.dp else 190.dp)
     val top = muscles.entries.sortedByDescending { it.value }.take(if (story) 6 else 4)
     val mx = maxOf(1.0, top.firstOrNull()?.value ?: 1.0)
     Spacer(Modifier.height(6.dp))
