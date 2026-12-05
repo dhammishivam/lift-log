@@ -49,11 +49,11 @@ private fun niceStep(x: Double): Double {
 /** Line chart drawn at real size: y gridlines with labels, first/last date, dots, last point emphasised. */
 @Composable
 fun LineChart(series: List<Series>, modifier: Modifier = Modifier.fillMaxWidth().height(220.dp)) {
-    val p = LocalPal.current
+    val p = LocalPal.current; val font = LocalFont.current
     val tm = rememberTextMeasurer()
     val all = series.flatMap { it.pts }
     Canvas(modifier) {
-        val labelStyle = TextStyle(fontFamily = LocalFont.current, color = p.mu, fontSize = 13.sp)
+        val labelStyle = TextStyle(fontFamily = font, color = p.mu, fontSize = 13.sp)
         if (all.isEmpty()) {
             val l = tm.measure("No sessions in this range", labelStyle)
             drawText(l, topLeft = Offset((size.width - l.size.width) / 2, (size.height - l.size.height) / 2)); return@Canvas
