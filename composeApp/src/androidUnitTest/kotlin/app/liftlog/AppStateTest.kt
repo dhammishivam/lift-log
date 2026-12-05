@@ -306,6 +306,7 @@ class AppStateTest {
         assertTrue(st.toast!!.text.startsWith("No new routines"))
     }
 
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) // real bitmaps for the test image
     @Test fun sharingOpensTheShareScreenThenHandsTheImageToThePhone() = runBlocking {
         val w = lastBench()
         val (st, p) = loadedState(Seed().workout(w))
