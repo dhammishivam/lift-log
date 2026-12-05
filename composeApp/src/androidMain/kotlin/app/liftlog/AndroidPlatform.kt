@@ -132,7 +132,7 @@ class AndroidPlatform(private val act: ComponentActivity) : Platform {
         }
     }
 
-    /* ---------- sounds: short Volt cues, on the media volume so they're heard in headphones over music ---------- */
+    /* ---------- sounds, on the media volume so they're heard in headphones over music (sources: docs/licenses/SOUNDS.md) ---------- */
     private var soundsOn = true
     private val pool by lazy {
         android.media.SoundPool.Builder().setMaxStreams(3).setAudioAttributes(

@@ -227,7 +227,7 @@ fun SettingsScreenView(st: AppState) {
             }
             BoxCard("Keep screen on", "Stops your phone sleeping while a workout is open.") { Toggle(set.awake != false) { st.setSettings { it.copy(awake = it.awake == false) } } }
             BoxCard("Celebrations", "A Lift Log mascot cheers when you set a record.") { Toggle(set.cele != false) { st.setSettings { it.copy(cele = it.cele == false) } } }
-            BoxCard("Sounds", "A tick when you finish a set, a 3-2-1 countdown at the end of rest, and a cheer for records. Plays at your media volume.") {
+            BoxCard("Sounds", "A tick when you finish a set, a 3-2-1 countdown and a boxing bell when rest is over, and a cheer for records. Plays at your media volume.") {
                 Toggle(set.sounds != false) { st.setSettings { it.copy(sounds = it.sounds == false) } }
             }
             BoxCard("Default rest timer", "Used for exercises you haven't logged before.") {
