@@ -1074,7 +1074,7 @@ async function shareSend(sh,save){const w=S.docs[sh.st.wid];if(!w)return;const c
 R.shimg=st=>{const w=S.docs[st.wid];if(!w)return'';const recs=wRecs(w).length,url=shareArt(w,st).toDataURL('image/png');if(st.tpl==='records'&&!recs)st.tpl='summary';
   const chips=(list,k,a)=>`<div class="chips" style="overflow-x:auto;flex-wrap:nowrap">${list.filter(([v])=>v!=='records'||recs).map(([v,l])=>`<button class="chip ${st[k]===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return`<div class="hd"><button class="ib" data-a="close" aria-label="Back">${I.left}</button><h2>Share workout</h2><span style="width:44px"></span></div>
-  <div class="bd"><div style="padding:0 18px"><img src="${url}" alt="Workout card" style="width:100%;border-radius:16px;display:block;border:1px solid var(--ln);${st.style==='clear'?'background:repeating-conic-gradient(#dadde2 0 25%,#f4f5f7 0 50%) 0 0/24px 24px':''}"></div>
+  <div class="bd"><div style="padding:0 18px"><img src="${url}" alt="Workout card" style="width:100%;border-radius:16px;display:block;border:1px solid var(--ln);${st.style==='clear'?'background:repeating-conic-gradient(#2a2d32 0 25%,#3a3e45 0 50%) 0 0/24px 24px':''}"></div>
   <p class="mu" style="margin:16px 0 6px;font-size:14px">Card</p>${chips(SHT,'tpl','shtpl')}
   <p class="mu" style="margin:14px 0 6px;font-size:14px">Background</p>${chips(SHS,'style','shsty')}
   ${st.style==='clear'?'<p class="mu" style="font-size:13px;margin:6px 0 0">Transparent, so it sits on top of your own photo in an Instagram story.</p>':''}

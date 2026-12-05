@@ -123,13 +123,13 @@ fun ShareWorkoutScreen(st: AppState, s: Screen.ShareWorkout) {
     }
 }
 
-/** A grey-and-white checkerboard, the usual sign for "this part is see-through". */
+/** A dark checkerboard, the usual sign for "this part is see-through" (dark, so the sticker's white text shows). */
 private fun Modifier.checker() = this.drawWithContent {
     val c = 12.dp.toPx(); var y = 0f; var row = 0
-    drawRect(Color(0xFFDADDE2))
+    drawRect(Color(0xFF2A2D32))
     while (y < size.height) {
         var x = if (row % 2 == 0) 0f else c
-        while (x < size.width) { drawRect(Color(0xFFF4F5F7), Offset(x, y), Size(c, c)); x += 2 * c }
+        while (x < size.width) { drawRect(Color(0xFF3A3E45), Offset(x, y), Size(c, c)); x += 2 * c }
         y += c; row++
     }
     drawContent()
@@ -226,7 +226,7 @@ private fun ExercisesArt(c: ShareCard, k: ShareInk, max: Int) {
 private fun MusclesArt(muscles: Map<String, Double>, k: ShareInk, story: Boolean) {
     val shades = volumeShades()
     // Sized so the figure, the muscle list and the footer all fit on a 4:5 post.
-    BodyMap(muscles.mapValues { sessionLevel(it.value) }, shades, maxWidth = if (story) 300.dp else 190.dp)
+    BodyMap(muscles.mapValues { sessionLevel(it.value) }, shades, maxWidth = if (story) 300.dp else 150.dp)
     val top = muscles.entries.sortedByDescending { it.value }.take(if (story) 6 else 4)
     val mx = maxOf(1.0, top.firstOrNull()?.value ?: 1.0)
     Spacer(Modifier.height(6.dp))
