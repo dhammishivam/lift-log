@@ -230,7 +230,7 @@ class UiFlowsTest {
         tap("Exercises"); tap("Story")
         tap("Share", last = true)
         pump(1500)
-        assertTrue(p.shared.single().startsWith("Push: "), p.shared.toString())
+        assertTrue(p.shared.toString(), p.shared.singleOrNull()?.startsWith("Push: ") == true)
         back(); back()
         see("Profile"); see("Dashboard")
     }

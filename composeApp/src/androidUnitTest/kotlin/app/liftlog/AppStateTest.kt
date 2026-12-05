@@ -313,7 +313,7 @@ class AppStateTest {
         assertEquals(w.id, (st.stack.last() as Screen.ShareWorkout).wid)
         val img = androidx.compose.ui.graphics.ImageBitmap(4, 4)
         st.sendShare(w, img, save = false)
-        assertTrue(p.shared.single().startsWith("Push: "), p.shared.single())
+        assertTrue(p.shared.single(), p.shared.single().startsWith("Push: "))
         st.sendShare(w, img, save = true)
         assertEquals("Saved to your photos", st.toast!!.text); assertEquals(1, p.savedImages.size)
         p.shareResult = false
