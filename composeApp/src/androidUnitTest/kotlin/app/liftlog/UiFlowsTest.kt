@@ -227,7 +227,7 @@ class UiFlowsTest {
         assertNull("notification cleared after saving", p.live.last())
         tap("Share")
         see("Share workout"); see("Summary"); see("Muscles"); see("Records"); see("Sticker") // 3 records, so the Records card is offered
-        tap("Exercises"); tap("Story")
+        tap("Muscles"); tap("Story") // (not "Exercises": the bottom bar has a tab with that name)
         tap("Share", last = true)
         pump(1500)
         // Robolectric can't render the card's hardware layer, so it may report that; on a phone the image goes to the share sheet.
