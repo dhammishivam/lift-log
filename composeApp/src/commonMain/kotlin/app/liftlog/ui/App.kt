@@ -110,6 +110,7 @@ private fun ScreenHost(st: AppState, s: Screen) {
         is Screen.Programs -> ProgramsScreen(st, s)
         is Screen.SharedRoutineView -> SharedRoutineScreen(st, s)
         is Screen.Welcome -> WelcomeScreen(st, s)
+        is Screen.ShareWorkout -> ShareWorkoutScreen(st, s)
     }
 }
 

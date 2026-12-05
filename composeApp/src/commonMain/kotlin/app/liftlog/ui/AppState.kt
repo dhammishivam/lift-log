@@ -53,6 +53,11 @@ sealed class Screen {
         var days by mutableStateOf(p?.days); var pick by mutableStateOf<String?>(null)
     }
     class PinEditor(val eid: String, t: String) : Screen() { var t by mutableStateOf(t) }
+    /** Share a finished workout as an image: card design, background, post or story size. */
+    class ShareWorkout(val wid: String) : Screen() {
+        var tpl by mutableStateOf("summary"); var style by mutableStateOf("dark"); var story by mutableStateOf(false)
+        var photo by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    }
     /** First open: name, units, goal and how to start. */
     object Welcome : Screen()
     /** A routine someone shared as a link, before it's added. */
@@ -215,8 +220,15 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
         if (start) startWorkout { fromTemplate(r.name, r.id, r.exercises) } else say("“${r.name}” added to your routines")
     }
 
-    fun shareWorkout(w: Workout, dark: Boolean) {
-        if (!platform.shareCard(shareCard(idx, w, lb, dark))) say("Sharing isn't available here")
+    fun shareWorkout(w: Workout) { stack.removeAll { it is Screen.ShareWorkout }; push(Screen.ShareWorkout(w.id)) }
+
+    /** Hands the rendered card to the phone: the share sheet, or [save] it to the photos. */
+    suspend fun sendShare(w: Workout, img: androidx.compose.ui.graphics.ImageBitmap?, save: Boolean) {
+        if (img == null) { say("Couldn't make the image. Try again."); return }
+        val c = shareCard(idx, w, lb, true)
+        if (save) {
+            if (platform.saveImage(img, "Lift Log ${c.title}")) say("Saved to your photos") else say("Couldn't save the image")
+        } else if (!platform.shareImage(img, "${c.title}: ${c.duration}, ${c.volume}. Logged with Lift Log.")) say("Sharing isn't available here")
     }
 
     fun discardActive() { store.setActive(null); stopRest(); timer = null; stack.removeAll { it is Screen.Live || it is Screen.Finish } }

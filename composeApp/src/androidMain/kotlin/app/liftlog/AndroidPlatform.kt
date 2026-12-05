@@ -23,12 +23,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.liftlog.data.LiveInfo
 import app.liftlog.data.Platform
-import app.liftlog.logic.ShareCard
 import app.liftlog.logic.WidgetInfo
 import app.liftlog.db.LiftDb
 import kotlinx.coroutines.CompletableDeferred
@@ -93,24 +93,30 @@ class AndroidPlatform(private val act: ComponentActivity) : Platform {
 
     /** Downscales to 1440px on the long side, keeps orientation, saves as JPEG. */
     private fun storePhoto(uri: Uri): String? = runCatching {
+        val bmp = decodeScaled(uri, 1440) ?: return null
+        val id = UUID.randomUUID().toString() + ".jpg"
+        val out = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        File(photoDir, id).writeBytes(out.toByteArray()); id
+    }.getOrNull()
+
+    /** Decodes a picked photo upright, at most [max] px on the long side. */
+    private fun decodeScaled(uri: Uri, max: Int): Bitmap? = runCatching {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1440) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= max) sample *= 2
         var bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         val rot = runCatching {
             val ex = androidx.exifinterface.media.ExifInterface(bytes.inputStream())
             when (ex.getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
         }.getOrDefault(0f)
-        val k = minOf(1f, 1440f / maxOf(bmp.width, bmp.height))
+        val k = minOf(1f, max.toFloat() / maxOf(bmp.width, bmp.height))
         if (k < 1f || rot != 0f) {
             val m = Matrix().apply { postScale(k, k); postRotate(rot) }
             bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
         }
-        val id = UUID.randomUUID().toString() + ".jpg"
-        val out = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
-        File(photoDir, id).writeBytes(out.toByteArray()); id
+        bmp
     }.getOrNull()
 
     override fun loadPhoto(id: String): ImageBitmap? = runCatching {
@@ -179,7 +185,14 @@ class AndroidPlatform(private val act: ComponentActivity) : Platform {
         return runCatching { act.startActivity(i); true }.getOrDefault(false)
     }
 
-    override fun shareCard(card: ShareCard): Boolean = ShareImage.share(act, card)
+    override suspend fun shareImage(img: ImageBitmap, text: String): Boolean = ShareImage.share(act, img.asAndroidBitmap(), text)
+    override suspend fun saveImage(img: ImageBitmap, name: String): Boolean = ShareImage.save(ctx, img.asAndroidBitmap(), name)
+    override suspend fun pickImage(): ImageBitmap? {
+        val d = CompletableDeferred<List<Uri>>(); pickMedia = d
+        mediaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        val uri = d.await().firstOrNull() ?: return null
+        return withContext(Dispatchers.IO) { decodeScaled(uri, 1440)?.asImageBitmap() }
+    }
     override val canPinWidget: Boolean get() = runCatching { android.appwidget.AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported }.getOrDefault(false)
     override fun pinWidget() {
         runCatching { android.appwidget.AppWidgetManager.getInstance(ctx).requestPinAppWidget(android.content.ComponentName(ctx, LiftWidget::class.java), null, null) }

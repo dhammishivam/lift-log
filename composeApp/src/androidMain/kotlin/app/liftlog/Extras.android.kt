@@ -13,20 +13,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.SystemClock
-import android.text.TextPaint
-import android.text.TextUtils
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.FileProvider
 import app.liftlog.data.LiveInfo
-import app.liftlog.logic.ShareCard
 import app.liftlog.logic.WidgetInfo
 import app.liftlog.logic.count
 import app.liftlog.logic.widgetNumbers
@@ -286,80 +279,39 @@ class LiftWidget : AppWidgetProvider() {
 
 /* ---------- share image ---------- */
 
+/** Hands a rendered share card to other apps, or saves it to the photos. PNG, so a transparent sticker stays transparent. */
 object ShareImage {
-    private const val W = 1080; private const val H = 1350
-
-    fun share(act: Activity, c: ShareCard): Boolean = runCatching {
-        val bmp = draw(c)
-        val dir = File(act.cacheDir, "share").apply { mkdirs() }
-        val f = File(dir, "lift-log-workout.png")
-        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    suspend fun share(act: Activity, bmp: Bitmap, text: String): Boolean = runCatching {
+        val f = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dir = File(act.cacheDir, "share").apply { mkdirs() }
+            // A new name each time: some apps cache by URI and would show the previous card.
+            dir.listFiles()?.forEach { it.delete() }
+            File(dir, "lift-log-workout-${System.currentTimeMillis()}.png").also { out -> out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        }
         val uri = FileProvider.getUriForFile(act, "${act.packageName}.files", f)
         val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_TEXT, "${c.title}: ${c.duration}, ${c.volume}. Logged with Lift Log.")
+            .putExtra(Intent.EXTRA_TEXT, text)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri("", uri)
-        act.startActivity(Intent.createChooser(send, "Share workout"))
+        act.startActivity(Intent.createChooser(send, "Share workout").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         true
     }.getOrDefault(false)
 
-    fun draw(c: ShareCard): Bitmap {
-        val bg = if (c.dark) 0xFF0D0E10.toInt() else 0xFFFFFFFF.toInt()
-        val s1 = if (c.dark) 0xFF17191C.toInt() else 0xFFF2F3F5.toInt()
-        val ink = if (c.dark) 0xFFF3F5F8.toInt() else 0xFF101215.toInt()
-        val mu = if (c.dark) 0xFF9097A2.toInt() else 0xFF5F6670.toInt()
-        val ac = if (c.dark) 0xFF3D84FF.toInt() else 0xFF1764FF.toInt()
-        val pr = 0xFFD99A00.toInt()
-        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
-        val cv = Canvas(bmp); cv.drawColor(bg)
-        val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        fun tp(size: Float, color: Int, b: Boolean = false, align: Paint.Align = Paint.Align.LEFT) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size; this.color = color; typeface = if (b) bold else Typeface.DEFAULT; textAlign = align
-        }
-        fun text(s: String, x: Float, y: Float, p: TextPaint, max: Float) = cv.drawText(TextUtils.ellipsize(s, p, max, TextUtils.TruncateAt.END).toString(), x, y, p)
-        val L = 72f; val R = W - 72f; val inner = R - L
-
-        // Accent bar and brand
-        cv.drawRect(0f, 0f, W.toFloat(), 14f, Paint().apply { color = ac })
-        text("LIFT LOG", L, 118f, tp(34f, ac, true).apply { letterSpacing = 0.18f }, inner)
-        text(c.title, L, 210f, tp(72f, ink, true), inner)
-        text(c.date, L, 268f, tp(36f, mu), inner)
-
-        // Stats card
-        val card = RectF(L, 312f, R, 498f)
-        cv.drawRoundRect(card, 36f, 36f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = s1 })
-        val stats = listOf("Duration" to c.duration, "Volume" to c.volume, "Sets" to c.sets, "Records" to c.records.size.toString())
-        val cw = inner / stats.size
-        stats.forEachIndexed { k, (label, value) ->
-            val x = L + cw * k + 34f
-            text(label, x, 380f, tp(30f, mu), cw - 40f)
-            text(value, x, 452f, tp(52f, if (label == "Records" && c.records.isNotEmpty()) pr else ink, true), cw - 40f)
-        }
-        var y = 560f
-        if (c.compare.isNotEmpty()) { text(c.compare, L, y, tp(34f, mu), inner); y += 70f } else y += 10f
-
-        // Exercises: name on the left, best set on the right
-        val maxLines = if (c.records.isNotEmpty()) 5 else 7
-        val shown = c.lines.take(maxLines); val extra = c.more + (c.lines.size - shown.size)
-        val nameP = tp(38f, ink, true); val detP = tp(32f, mu, align = Paint.Align.RIGHT)
-        shown.forEach { l ->
-            text(l.name, L, y, nameP, inner * 0.55f)
-            text(l.detail, R, y, detP, inner * 0.44f)
-            y += 68f
-        }
-        if (extra > 0) { text("and ${count(extra, "more exercise")}", L, y, tp(32f, mu), inner); y += 68f }
-
-        // Records
-        if (c.records.isNotEmpty()) {
-            y += 12f
-            val top = y - 52f; val lines = c.records.take(3)
-            val box = RectF(L, top, R, top + 92f + lines.size * 56f)
-            cv.drawRoundRect(box, 32f, 32f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = (pr and 0x00FFFFFF) or 0x24000000 })
-            text("🏆 " + (if (c.records.size == 1) "New record" else "${c.records.size} new records"), L + 32f, top + 62f, tp(38f, pr, true), inner - 64f)
-            lines.forEachIndexed { k, r -> text("${r.exercise} · ${r.what}", L + 32f, top + 122f + k * 56f, tp(32f, ink), inner - 64f) }
-        }
-
-        text("Logged with Lift Log", W / 2f, H - 64f, tp(30f, mu, align = Paint.Align.CENTER), inner)
-        return bmp
+    /** Into Pictures/Lift Log, where the gallery and Instagram find it. Needs Android 10+ (no storage permission). */
+    suspend fun save(ctx: Context, bmp: Bitmap, name: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < 29) return@withContext false
+        runCatching {
+            val cr = ctx.contentResolver
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "Lift Log" } + " ${System.currentTimeMillis() / 1000}.png")
+                put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+                put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Lift Log")
+                put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+            }
+            val uri = cr.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+            cr.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: return@runCatching false
+            values.clear(); values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0); cr.update(uri, values, null, null)
+            true
+        }.getOrDefault(false)
     }
 }

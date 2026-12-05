@@ -111,7 +111,7 @@ fun shareCard(idx: Index, w: Workout, lb: Boolean, dark: Boolean): ShareCard {
     return ShareCard(
         title = w.title, date = "${dLong(w.start)} · ${tShort(w.start)}", duration = dur(w.end - w.start),
         volume = wv(idx.wVol(w), lb), sets = idx.wSets(w).toString(), records = workoutRecords(idx, w, lb),
-        lines = lines.take(7), more = (lines.size - 7).coerceAtLeast(0), compare = compareWeight(idx.wVol(w)), dark = dark,
+        lines = lines, more = (lines.size - 7).coerceAtLeast(0), compare = compareWeight(idx.wVol(w)), dark = dark,
     )
 }
 

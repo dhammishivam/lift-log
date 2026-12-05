@@ -226,8 +226,12 @@ class UiFlowsTest {
         pump(600)
         assertNull("notification cleared after saving", p.live.last())
         tap("Share")
-        assertEquals("Push", p.shared.single().title)
-        back()
+        see("Share workout"); see("Summary"); see("Muscles"); see("Records"); see("Sticker") // 3 records, so the Records card is offered
+        tap("Exercises"); tap("Story")
+        tap("Share", last = true)
+        pump(1500)
+        assertTrue(p.shared.single().startsWith("Push: "), p.shared.toString())
+        back(); back()
         see("Profile"); see("Dashboard")
     }
 

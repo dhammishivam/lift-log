@@ -3,7 +3,6 @@ package app.liftlog.data
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import app.cash.sqldelight.db.SqlDriver
-import app.liftlog.logic.ShareCard
 import app.liftlog.logic.WidgetInfo
 
 /** What the "workout in progress" notification shows. */
@@ -75,7 +74,12 @@ interface Platform {
     /** Opens the share sheet with [text]. False where there is none. */
     fun shareText(text: String, title: String): Boolean = false
     /** Shares a workout image. Returns false where sharing images isn't available. */
-    fun shareCard(card: ShareCard): Boolean = false
+    /** Opens the share sheet with the image (as a PNG, transparency kept) and a caption. False where there is none. */
+    suspend fun shareImage(img: ImageBitmap, text: String): Boolean = false
+    /** Saves the image to the phone's photos. False where that isn't possible. */
+    suspend fun saveImage(img: ImageBitmap, name: String): Boolean = false
+    /** One photo from the gallery, scaled down, e.g. for a share card's background. Null if none was picked. */
+    suspend fun pickImage(): ImageBitmap? = null
     /** Other apps can hand their exports straight to Lift Log (Android's share and open-with). */
     val receivesShares: Boolean get() = false
     /** The dev build (com.krishiv.liftlog.dev): shows developer tools such as a test crash for Crashlytics. */

@@ -1,5 +1,6 @@
 package app.liftlog
 
+import kotlinx.coroutines.runBlocking
 import app.liftlog.logic.nowMs
 import app.liftlog.model.*
 import app.liftlog.ui.Screen
@@ -305,14 +306,21 @@ class AppStateTest {
         assertTrue(st.toast!!.text.startsWith("No new routines"))
     }
 
-    @Test fun sharingHandsTheCardToThePhone() {
+    @Test fun sharingOpensTheShareScreenThenHandsTheImageToThePhone() = runBlocking {
         val w = lastBench()
         val (st, p) = loadedState(Seed().workout(w))
-        st.shareWorkout(w, dark = true)
-        assertEquals("Push", p.shared.single().title)
+        st.shareWorkout(w)
+        assertEquals(w.id, (st.stack.last() as Screen.ShareWorkout).wid)
+        val img = androidx.compose.ui.graphics.ImageBitmap(4, 4)
+        st.sendShare(w, img, save = false)
+        assertTrue(p.shared.single().startsWith("Push: "), p.shared.single())
+        st.sendShare(w, img, save = true)
+        assertEquals("Saved to your photos", st.toast!!.text); assertEquals(1, p.savedImages.size)
         p.shareResult = false
-        st.shareWorkout(w, dark = true)
+        st.sendShare(w, img, save = false)
         assertEquals("Sharing isn't available here", st.toast!!.text)
+        st.sendShare(w, null, save = false)
+        assertEquals("Couldn't make the image. Try again.", st.toast!!.text)
     }
 
     @Test fun pinnedNotesSaveAndClear() {

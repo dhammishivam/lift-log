@@ -1018,33 +1018,68 @@ function saveWorkout(sh){const st=sh.st,m=A;const exs=m.exercises.map(it=>({eid:
 
 /* ---------- workout detail ---------- */
 /* ---------- share image (same layout as the app's) ---------- */
-function shareImage(w){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const dk=document.documentElement.dataset.theme!=='light'&&!(document.documentElement.dataset.theme==null&&!matchMedia('(prefers-color-scheme: dark)').matches);
-  const C=dk?{bg:'#0d0e10',s1:'#17191c',ink:'#f3f5f8',mu:'#9097a2',ac:'#3d84ff'}:{bg:'#ffffff',s1:'#f2f3f5',ink:'#101215',mu:'#5f6670',ac:'#1764ff'},PR='#d99a00';
-  const F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif',L=72,R=W-72,inner=R-L;
+/* ---------- workout share: card design, background, post or story; same cards as the Android app ---------- */
+const SHT=[['summary','Summary'],['exercises','Exercises'],['muscles','Muscles'],['records','Records']],SHS=[['dark','Dark'],['light','Light'],['blue','Blue'],['photo','Photo'],['clear','Sticker']];
+const SHK={dark:{ink:'#f3f5f8',mu:'#9097a2',ac:'#3d84ff',tile:'#17191c',base:'#3a3f47',gap:'#0d0e10',sh:['#30353d','#24407a','#2c5fc4','#3d84ff','#9cc2ff']},
+  light:{ink:'#101215',mu:'#5f6670',ac:'#1764ff',tile:'#f2f3f5',base:'#d5d9df',gap:'#ffffff',sh:['#e1e4e8','#c3d3fb','#86a9f8','#1764ff','#0b3fb3']},
+  blue:{ink:'#ffffff',mu:'rgba(255,255,255,.72)',ac:'#b9d3ff',tile:'rgba(255,255,255,.12)',base:'rgba(255,255,255,.22)',gap:'#173a95',sh:['rgba(255,255,255,.28)','#5c86e8','#86a8f2','#c4daff','#ffffff']},
+  over:{ink:'#ffffff',mu:'rgba(255,255,255,.8)',ac:'#8db8ff',tile:'rgba(0,0,0,.42)',base:'rgba(255,255,255,.3)',gap:'rgba(0,0,0,.6)',sh:['rgba(255,255,255,.3)','#3a63b8','#4f82e6','#6ea4ff','#bcd6ff']}};
+function shareArt(w,o){const W=1080,H=o.story?1920:1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const K=SHK[o.style]||SHK.over,F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif',L=72,R=W-72,inner=R-L,GOLD='#f2b620';
   const fit=(t,max)=>{t=String(t);if(g.measureText(t).width<=max)return t;while(t.length&&g.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
-  const tx=(t,x,y,size,col,b,max,al)=>{g.font=`${b?'700 ':''}${size}px ${F}`;g.fillStyle=col;g.textAlign=al||'left';g.fillText(fit(t,max),x,y)};
+  const tx=(t,x,y,size,col,b,max,al)=>{g.font=`${b?'700 ':''}${size}px ${F}`;g.fillStyle=col;g.textAlign=al||'left';g.fillText(fit(t,max||inner),x,y)};
   const rr=(x,y,w2,h,r,col)=>{g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w2,h,r):g.rect(x,y,w2,h);g.fill()};
-  g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.fillStyle=C.ac;g.fillRect(0,0,W,14);
-  g.font=`700 34px ${F}`;g.fillStyle=C.ac;g.fillText('L I F T   L O G',L,118);
-  tx(w.title,L,210,72,C.ink,1,inner);tx(`${dLong(w.start)} · ${tShort(w.start)}`,L,268,36,C.mu,0,inner);
-  const recs=wRecs(w);rr(L,312,inner,186,36,C.s1);
-  [['Duration',dur(w.end-w.start)],['Volume',Wv(wVol(w))],['Sets',String(wSets(w))],['Records',String(recs.length)]].forEach(([l,v],k)=>{const cw=inner/4,x=L+cw*k+34;tx(l,x,380,30,C.mu,0,cw-40);tx(v,x,452,52,l==='Records'&&recs.length?PR:C.ink,1,cw-40)});
-  let y=560;const cmp=compare(wVol(w));if(cmp){tx(cmp,L,y,34,C.mu,0,inner);y+=70}else y+=10;
-  const lines=w.exercises.map(it=>{const x=ex(it.eid),wk=it.sets.filter(q=>q.t!=='w'),pool=wk.length?wk:it.sets;let b=null,bv=-1;pool.forEach(q=>{const m2=setM(q),v=isVol(x.type)?m2.orm*1000+m2.vol:m2.reps+m2.sec+m2.km;if(v>bv){bv=v;b=q}});return[x.name,cnt(it.sets.length,'set')+(b?' · best '+fmtSet(x.type,b):'')]});
-  const max=recs.length?5:7,shown=lines.slice(0,max),extra=lines.length-shown.length;
-  shown.forEach(([a,b])=>{tx(a,L,y,38,C.ink,1,inner*.55);tx(b,R,y,32,C.mu,0,inner*.44,'right');y+=68});
-  if(extra>0){tx(`and ${cnt(extra,'more exercise')}`,L,y,32,C.mu,0,inner);y+=68}
-  if(recs.length){y+=12;const top=y-52,ls=recs.slice(0,3);rr(L,top,inner,92+ls.length*56,32,'rgba(217,154,0,0.14)');
-    tx('🏆 '+(recs.length===1?'New record':recs.length+' new records'),L+32,top+62,38,PR,1,inner-64);ls.forEach(([a,b],k)=>tx(`${a} · ${b}`,L+32,top+122+k*56,32,C.ink,0,inner-64))}
-  tx('Logged with Lift Log',W/2,H-64,30,C.mu,0,inner,'center');return c.toDataURL('image/png')}
-async function shareGo(url){try{const b=await (await fetch(url)).blob(),f=new File([b],'lift-log-workout.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Lift Log workout'});return}}catch(e){if(e&&e.name==='AbortError')return}
-  toast('Sharing isn\'t available here. Use Download, or long-press the image.')}
-R.shimg=st=>`<div class="hd"><button class="ib" data-a="close" aria-label="Back">${I.left}</button><h2>Share workout</h2><span style="width:44px"></span></div>
-  <div class="bd"><img src="${st.url}" alt="Workout summary image" style="width:100%;border-radius:16px;display:block;border:1px solid var(--ln)">
-  <button class="btn pri wide" style="margin-top:12px" data-a="shgo">${I.share} Share</button><a class="btn wide" style="margin-top:8px;text-decoration:none" download="lift-log-workout.png" href="${st.url}">Download</a>
-  <p class="mu" style="font-size:13px">On a phone you can also long-press the image to save it.</p></div>`;
+  if(o.style==='dark'){g.fillStyle='#0d0e10';g.fillRect(0,0,W,H)}else if(o.style==='light'){g.fillStyle='#fff';g.fillRect(0,0,W,H)}
+  else if(o.style==='blue'){const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2458e6');gr.addColorStop(1,'#0b1a47');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+  else if(o.style==='photo'){g.fillStyle='#22252a';g.fillRect(0,0,W,H);const im=o.photo;if(im){const k=Math.max(W/im.width,H/im.height),iw=im.width*k,ih=im.height*k;g.drawImage(im,(W-iw)/2,(H-ih)/2,iw,ih)}
+    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(0,0,0,.25)');gr.addColorStop(1,'rgba(0,0,0,.78)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
+  const recs=wRecs(w),recN=new Set(recs.map(r=>r[0])),cmp=compare(wVol(w));
+  const lines=w.exercises.map(it=>{const x=ex(it.eid),wk=it.sets.filter(q=>q.t!=='w'),pool=wk.length?wk:it.sets;let b=null,bv=-1;pool.forEach(q=>{const m2=setM(q),v=isVol(x.type)?m2.orm*1000+m2.vol:m2.reps+m2.sec+m2.km;if(v>bv){bv=v;b=q}});return{n:x.name,sets:cnt(it.sets.length,'set'),best:b?fmtSet(x.type,b):''}});
+  const tile=(x,y,w2,h,l,v,gold,fs)=>{rr(x,y,w2,h,36,K.tile);tx(l,x+36,y+50,30,K.mu,0,w2-60);tx(v,x+36,y+h-36,fs||60,gold?GOLD:K.ink,1,w2-60)};
+  const st=[['Duration',dur(w.end-w.start)],['Volume',Wv(wVol(w))],['Sets',String(wSets(w))],['Records',String(recs.length),recs.length>0]];
+  let y=o.story?150:96;tx('L I F T   L O G',L,y,32,K.ac,1);y+=90;
+  tx(w.title,L,y,78,K.ink,1);y+=56;tx(`${dLong(w.start)} · ${tShort(w.start)}`,L,y,36,K.mu,0);y+=54;
+  // Centre the body of the card between the header and the footer.
+  const nEx=o.story?12:7,nSum=o.story?5:3,nRec=o.story?6:4,nMus=Math.min(o.story?6:4,Object.keys(regionSetsOf(w.exercises)).length);
+  const bodyH=o.tpl==='exercises'?190+Math.min(nEx,lines.length)*104+(lines.length>nEx?40:0)
+    :o.tpl==='muscles'?(o.story?960:640)+100+nMus*62
+    :o.tpl==='records'&&recs.length?230+Math.min(nRec,recs.length)*110+(recs.length>nRec?50:0)+36+190
+    :360+(cmp?80:0)+Math.min(nSum,lines.length)*72+(lines.length>nSum?40:0);
+  y+=Math.max(0,(H-150-y-bodyH)/2);
+  const row3=()=>{const cw=(inner-48)/3;st.slice(0,3).forEach(([l,v],i)=>tile(L+i*(cw+24),y,cw,150,l,v,0,48));y+=190};
+  if(o.tpl==='exercises'){row3();const max=o.story?12:7;lines.slice(0,max).forEach(l=>{tx((recN.has(l.n)?'🏆 ':'')+l.n,L,y+8,38,K.ink,1);tx(l.sets+(l.best?' · best '+l.best:''),L,y+54,32,K.mu,0);y+=104});
+    if(lines.length>max)tx(`+ ${cnt(lines.length-max,'more exercise')}`,L,y+8,32,K.mu,0)}
+  else if(o.tpl==='muscles'){const cnt0=regionSetsOf(w.exercises),lv=m=>Math.max(sessionLevel(cnt0[m]||0),sessionLevel(cnt0[ALSO[m]]||0)),bh=o.story?960:640;
+    ['front','back'].forEach((k,i)=>{const v=BODY[k],vb=v.vb,sc=Math.min((inner/2-24)/vb[2],bh/vb[3]),bw=vb[2]*sc,x0=L+i*inner/2+(inner/2-bw)/2;
+      g.save();g.translate(x0,y);g.scale(sc,sc);g.translate(-vb[0],-vb[1]);v.base.forEach(d=>{g.fillStyle=K.base;g.fill(new Path2D(d))});
+      Object.entries(v.regions).forEach(([m,ps])=>ps.forEach(d=>{const p2=new Path2D(d);g.fillStyle=K.sh[lv(m)];g.fill(p2);g.strokeStyle=K.gap;g.lineWidth=2;g.stroke(p2)}));g.restore();
+      tx(i?'Back':'Front',L+i*inner/2+inner/4,y+bh+44,28,K.mu,0,inner/2,'center')});
+    y+=bh+100;const top=Object.entries(cnt0).sort((a,b)=>b[1]-a[1]).slice(0,o.story?6:4),mx=Math.max(1,...top.map(e=>e[1]));
+    top.forEach(([m,v])=>{tx(m,L,y,34,K.ink,0,260);rr(L+290,y-22,inner-400,22,11,K.tile);rr(L+290,y-22,Math.max(22,(inner-400)*v/mx),22,11,K.sh[sessionLevel(v)]);tx(sl(v),R,y,34,K.ink,1,90,'right');y+=62})}
+  else if(o.tpl==='records'&&recs.length){const max=o.story?6:4,ls=recs.slice(0,max),h=230+ls.length*110+(recs.length>max?50:0);rr(L,y,inner,h,48,'rgba(242,182,32,.2)');
+    tx('🏆',L+48,y+120,100,GOLD,0);tx(recs.length===1?'New personal record':`${recs.length} new personal records`,L+48,y+200,54,GOLD,1,inner-96);let yy=y+290;
+    ls.forEach(([a,b2])=>{tx(a,L+48,yy,38,K.ink,1,inner-96);tx(b2,L+48,yy+46,32,K.mu,0,inner-96);yy+=110});if(recs.length>max)tx(`+ ${recs.length-max} more`,L+48,yy,32,K.mu,0);y+=h+36;row3()}
+  else{const cw=(inner-24)/2;st.forEach(([l,v,gold],i)=>tile(L+(i%2)*(cw+24),y+Math.floor(i/2)*174,cw,150,l,v,gold));y+=360;
+    if(cmp){tx(cmp,L,y,34,K.mu,0);y+=80}const max=o.story?5:3;lines.slice(0,max).forEach(l=>{tx((recN.has(l.n)?'🏆 ':'')+l.n,L,y,38,K.ink,1,inner*.58);tx(l.best,R,y,34,K.mu,0,inner*.4,'right');y+=72});
+    if(lines.length>max)tx(`+ ${cnt(lines.length-max,'more exercise')}`,L,y,32,K.mu,0)}
+  tx('Logged with Lift Log',W/2,H-64,30,K.mu,0,inner,'center');return c}
+function shareOpen(w){openSheet('shimg',{wid:w.id,tpl:'summary',style:'dark',story:false,photo:null})}
+async function shareSend(sh,save){const w=S.docs[sh.st.wid];if(!w)return;const c=shareArt(w,sh.st),blob=await new Promise(r=>c.toBlob(r,'image/png')),name='lift-log-workout.png';
+  if(!save){try{const f=new File([blob],name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:w.title});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  // Inside Claude the page can't download by itself: the downloads capability asks the viewer (on iPhone it opens the share sheet).
+  let dl=null;try{const use=window.claude&&window.claude.use;dl=use?await use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:blob});toast(save?'Image saved':'Image ready to share');return}catch(e){if(e&&e.code==='declined')return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Image saved');return}catch(e){}
+  toast('Long-press the image to save it')}
+R.shimg=st=>{const w=S.docs[st.wid];if(!w)return'';const recs=wRecs(w).length,url=shareArt(w,st).toDataURL('image/png');if(st.tpl==='records'&&!recs)st.tpl='summary';
+  const chips=(list,k,a)=>`<div class="chips" style="overflow-x:auto;flex-wrap:nowrap">${list.filter(([v])=>v!=='records'||recs).map(([v,l])=>`<button class="chip ${st[k]===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return`<div class="hd"><button class="ib" data-a="close" aria-label="Back">${I.left}</button><h2>Share workout</h2><span style="width:44px"></span></div>
+  <div class="bd"><div style="padding:0 18px"><img src="${url}" alt="Workout card" style="width:100%;border-radius:16px;display:block;border:1px solid var(--ln);${st.style==='clear'?'background:repeating-conic-gradient(#dadde2 0 25%,#f4f5f7 0 50%) 0 0/24px 24px':''}"></div>
+  <p class="mu" style="margin:16px 0 6px;font-size:14px">Card</p>${chips(SHT,'tpl','shtpl')}
+  <p class="mu" style="margin:14px 0 6px;font-size:14px">Background</p>${chips(SHS,'style','shsty')}
+  ${st.style==='clear'?'<p class="mu" style="font-size:13px;margin:6px 0 0">Transparent, so it sits on top of your own photo in an Instagram story.</p>':''}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><span class="mu" style="font-size:14px">Size</span><div class="seg"><button data-a="shsz" data-v="0" class="${st.story?'':'on'}">Post</button><button data-a="shsz" data-v="1" class="${st.story?'on':''}">Story</button></div></div>
+  <div style="display:flex;gap:10px;margin-top:20px"><button class="btn wide" data-a="shsave">${I.imp} Save image</button><button class="btn pri wide" data-a="shgo">${I.share} Share</button></div></div>`};
 // Top of a workout page right after saving: which workout this was, how it compares with last time, the streak.
 const ord=n=>fmtN(n)+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
 function doneHero(w){const n=WS.filter(x=>x.start<=w.start).length,{cur}=weekRuns();
@@ -1801,10 +1836,17 @@ document.addEventListener('click',async e=>{
   case'rest+':REST.end+=15000;REST.total+=15000;tick();break;
   case'restskip':REST.end=0;tick();break;
   case'fsave':saveWorkout(sh);break;
-  case'share':{const w=S.docs[d.id];if(w)openSheet('shimg',{url:shareImage(w)});break}
-  case'shgo':{shareGo(sh.st.url);break}
+  case'share':{const w=S.docs[d.id];if(w)shareOpen(w);break}
+  case'shgo':shareSend(sh,false);break;
+  case'shsave':shareSend(sh,true);break;
+  case'shtpl':sh.st.tpl=d.v;paint(sh);break;
+  case'shsz':sh.st.story=d.v==='1';paint(sh);break;
+  case'shsty':{if(d.v!=='photo'){sh.st.style=d.v;paint(sh);break}
+    const i=document.createElement('input');i.type='file';i.accept='image/*';
+    i.onchange=()=>{const f=i.files&&i.files[0];if(!f){if(sh.st.photo){sh.st.style='photo';paint(sh)}return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{sh.st.photo=im;sh.st.style='photo';paint(sh)};im.src=u};
+    if(sh.st.photo&&sh.st.style!=='photo'){sh.st.style='photo';paint(sh)}else i.click();break}
   case'wmenu':{const w=S.docs[d.id];if(!w)break;const v=await menu(w.title,[{l:'Share as image',v:'sh'},{l:'Edit workout',v:'e'},{l:'Repeat workout',v:'p'},{l:'Save as routine',v:'r'},{l:'Delete workout',v:'x',d:1}]);
-    if(v==='sh')openSheet('shimg',{url:shareImage(w)});
+    if(v==='sh')shareOpen(w);
     if(v==='e')startWorkout(()=>({kind:'active',id:w.id,editId:w.id,start:w.start,end:w.end,title:w.title,notes:w.notes,routineId:w.routineId,exercises:clone(w.exercises).map(it=>({...it,sets:it.sets.map(s=>({...s,done:true}))}))}));
     if(v==='p')startWorkout(()=>fromTemplate(w.title,w.routineId,w.exercises));
     if(v==='r')editRoutine({kind:'routine',id:'r_'+rid(),name:w.title,exercises:w.exercises.map(it=>({eid:it.eid,rest:it.rest,note:'',...ssOf(it),sets:it.sets.map(s=>({t:s.t,...valsOf(s)}))}))},true);
