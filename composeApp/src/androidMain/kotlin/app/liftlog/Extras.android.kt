@@ -171,7 +171,7 @@ object LiveNotifier {
 }
 
 /** Volt lime, the app's accent. */
-const val VOLT = 0xFFBAD65A.toInt()
+const val VOLT = 0xFF95E534.toInt()
 
 /** Keeps Lift Log running while a workout is in progress, showing [LiveNotifier]'s notification. */
 class WorkoutService : android.app.Service() {
