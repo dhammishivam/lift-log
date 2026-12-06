@@ -34,9 +34,9 @@ data class Pal(
  * so the accent is a deep olive-lime and lime stays for fills (done sets).
  */
 val LightPal = Pal(Color(0xFFF7F8F3), Color(0xFFFFFFFF), Color(0xFFE9ECE1), Color(0xFFDDE1D3), Color(0xFF14170F), Color(0xFF5E6455),
-    Color(0xFF4A6300), Color(0xFFEDF5D2), Color(0xFFB4E01A), Color(0xFFEEF7CF), dark = false, onAc = Color.White, onOk = Color(0xFF14170A))
+    Color(0xFF4A6300), Color(0xFFEDF5D2), Color(0xFFA3C04A), Color(0xFFEEF7CF), dark = false, onAc = Color.White, onOk = Color(0xFF14170A))
 val DarkPal = Pal(Color(0xFF0E0F0C), Color(0xFF1A1C17), Color(0xFF24271F), Color(0xFF2E3228), Color(0xFFF2F5EC), Color(0xFF9DA392),
-    Color(0xFFC8F031), Color(0xFF26300F), Color(0xFFC8F031), Color(0xFF1F2A0E), dark = true, onAc = Color(0xFF14170A), onOk = Color(0xFF14170A))
+    Color(0xFFBAD65A), Color(0xFF26300F), Color(0xFFBAD65A), Color(0xFF1F2A0E), dark = true, onAc = Color(0xFF14170A), onOk = Color(0xFF14170A))
 
 /** Space Grotesk on Android (bundled), the system font elsewhere. */
 val LocalFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
