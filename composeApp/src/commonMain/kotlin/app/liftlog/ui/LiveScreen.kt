@@ -131,6 +131,9 @@ fun ExerciseCard(st: AppState, ctx: CardCtx, ei: Int, ssi: Pair<Char, Long>?) {
     ) {
         if (ssi != null) Txt("Superset ${ssi.first}", size = 13.sp, weight = FontWeight.SemiBold, color = barColor!!)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(end = 10.dp).size(44.dp).clip(RoundedCornerShape(12.dp)).background(p.s1).clickable { st.push(Screen.ExerciseDetail(x.id)) }) {
+                MotionFigure(x, p.s1, Modifier.fillMaxSize(), crop = true)
+            }
             // Long-press the name to reorder, as in Hevy.
             Txt(x.name, Modifier.weight(1f).combinedClickable(onLongClick = { if (ctx.items.size > 1) openReorder(st, ctx) }) { st.push(Screen.ExerciseDetail(x.id)) }.padding(vertical = 8.dp), size = 17.sp, weight = FontWeight.SemiBold, color = p.ac)
             IconBtn(Ic.dots, "Exercise options", { exerciseMenu(st, ctx, ei) })

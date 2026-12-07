@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -110,8 +112,8 @@ fun SearchBox(value: String, ph: String, onChange: (String) -> Unit) {
 fun ExRow(st: AppState, x: Exercise, sel: Boolean, onClick: () -> Unit) {
     val p = LocalPal.current; val h = st.idx.h[x.id]
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (sel) p.ac else p.s2), contentAlignment = Alignment.Center) {
-            if (sel) Icon(Ic.check, null, Modifier.size(20.dp), tint = p.onAc) else MuscleThumb(x, Modifier.fillMaxSize())
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) p.ac else p.s2), contentAlignment = Alignment.Center) {
+            if (sel) Icon(Ic.check, null, Modifier.size(20.dp), tint = p.onAc) else MotionFigure(x, p.s2, Modifier.fillMaxSize(), crop = true)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -165,6 +167,7 @@ fun ExerciseDetailScreen(st: AppState, s: Screen.ExerciseDetail) {
             }) else Spacer(Modifier.width(44.dp))
         })
         Body {
+            MotionFigure(x, p.s1, big = true, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).height(210.dp).clip(RoundedCornerShape(16.dp)).background(p.s1).semantics { contentDescription = "How to do ${x.name}" })
             Mu("${x.muscle} · ${x.equip} · ${typeOf(t).n}", size = 15.sp)
             if (cue != null) {
                 var open by remember { mutableStateOf(false) }
