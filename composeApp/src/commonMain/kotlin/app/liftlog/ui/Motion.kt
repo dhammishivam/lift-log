@@ -87,29 +87,47 @@ private fun ikA(a: Pt, b: Pt, l1: Float, l2: Float, knee: Boolean, fc: Int): Pt 
     return if (bend(c1) >= bend(c2)) c1 else c2
 }
 
-// Muscle silhouettes: half-widths at 0, 1/4, 1/2, 3/4 and the end of each segment, front (anterior) and back side.
+// Muscle silhouettes: half-widths at evenly spaced knots along each segment, front (anterior) side then back side.
+private fun f(vararg v: Float) = v
 private val MUS = mapOf(
-    "th" to (floatArrayOf(8.6f, 10.4f, 9.6f, 7.6f, 5.8f) to floatArrayOf(8.8f, 8.4f, 7.4f, 6.2f, 5.4f)),
-    "sh" to (floatArrayOf(5.2f, 4.8f, 4.2f, 3.5f, 3f) to floatArrayOf(5.8f, 8.8f, 7.2f, 4.6f, 3.2f)),
-    "ua" to (floatArrayOf(8.6f, 6.4f, 7.8f, 6.4f, 4.8f) to floatArrayOf(8.6f, 8f, 7.2f, 5.8f, 4.8f)),
-    "fa" to (floatArrayOf(5f, 5.9f, 4.8f, 3.7f, 3f) to floatArrayOf(5f, 6.1f, 5f, 3.7f, 3f)),
-    "to" to (floatArrayOf(9.2f, 8.4f, 9.6f, 13f, 10.4f) to floatArrayOf(12f, 8.6f, 9.8f, 11.8f, 9.6f)),
-    "tf" to (floatArrayOf(13.5f, 11.4f, 13f, 17.6f, 16.4f) to floatArrayOf(13.5f, 11.4f, 13f, 17.6f, 16.4f)),
+    "th" to (f(8.4f, 10.2f, 10.6f, 9.6f, 8f, 6.4f, 5.6f) to f(8.8f, 9f, 8.4f, 7.4f, 6.4f, 5.6f, 5.2f)),
+    "sh" to (f(5.4f, 5f, 4.6f, 4.2f, 3.7f, 3.2f, 2.9f) to f(5.6f, 8.2f, 9f, 7.6f, 5.4f, 3.8f, 3.1f)),
+    "ua" to (f(8.8f, 7.4f, 6.6f, 7.8f, 7.4f, 6f, 4.8f) to f(8.8f, 8.4f, 8f, 7.4f, 6.4f, 5.4f, 4.8f)),
+    "fa" to (f(5f, 6f, 6.2f, 5.4f, 4.4f, 3.6f, 3.1f) to f(5f, 6.2f, 6.4f, 5.4f, 4.4f, 3.6f, 3.1f)),
+    "to" to (f(9f, 8.6f, 8.2f, 8.6f, 9.4f, 11f, 13.2f, 12.4f, 9.6f) to f(12.6f, 13.2f, 10.6f, 8.6f, 9.2f, 10.6f, 11.8f, 12f, 10.6f)),
+    "tf" to (f(13.4f, 12.2f, 11.2f, 11.8f, 13.2f, 15.6f, 17.8f, 18.4f, 16.4f) to f(13.4f, 12.2f, 11.2f, 11.8f, 13.2f, 15.6f, 17.8f, 18.4f, 16.4f)),
+    "nk" to (f(5.4f, 5f, 4.8f) to f(8f, 6.2f, 5f)),
+    "ft" to (f(3.4f, 3.2f, 2.8f, 2.2f, 1.6f) to f(2.8f, 2.6f, 2.4f, 2.2f, 1.6f)),
+)
+// Muscle definition lines as (s, f) points: s along the segment, f across it (1 front edge, -1 back edge).
+private val DEF: Map<String, List<FloatArray>> = mapOf(
+    "to" to listOf(f(0.64f, 1f, 0.69f, 0.55f, 0.73f, 0.1f), f(0.42f, 0.9f, 0.5f, 0.6f), f(0.5f, 0.92f, 0.57f, 0.62f), f(0.16f, -1f, 0.08f, -0.4f)),
+    "tf" to listOf(f(0.7f, -0.95f, 0.65f, -0.45f, 0.69f, 0f), f(0.7f, 0.95f, 0.65f, 0.45f, 0.69f, 0f), f(0.62f, 0f, 0.18f, 0f), f(0.5f, -0.4f, 0.5f, 0.4f), f(0.38f, -0.38f, 0.38f, 0.38f)),
+    "ua" to listOf(f(0.3f, 1f, 0.36f, 0.1f, 0.3f, -0.85f)),
+    "th" to listOf(f(0.22f, 0.35f, 0.55f, 0.25f, 0.85f, 0.55f)),
+    "sh" to listOf(f(0.12f, -0.45f, 0.3f, -0.7f, 0.55f, -0.3f)),
 )
 
+private fun prof(p: FloatArray, s: Float): Float {
+    val x = s * (p.size - 1); val i = min(p.size - 2, floor(x).toInt()); val fr = x - i; val w = (1 - cos(fr * PI.toFloat())) / 2
+    return p[i] + (p[i + 1] - p[i]) * w
+}
+
 private fun musPts(a: Pt, b: Pt, nf: Float, pf: FloatArray, pb: FloatArray): FloatArray {
-    fun pr(p: FloatArray, s: Float): Float {
-        val x = s * 4; val i = min(3, floor(x).toInt()); val f = x - i; val w = (1 - cos(f * PI.toFloat())) / 2
-        return p[i] + (p[i + 1] - p[i]) * w
-    }
-    val th = angOf(a, b); val dir = if (normA(th - nf) > 0) 1 else -1
-    val out = FloatArray(48); var n = 0
-    fun put(q: Pt) { out[n++] = q[0]; out[n++] = q[1] }
-    for (i in 0..8) put(polar(lerpP(a, b, i / 8f), nf, pr(pf, i / 8f)))
-    for (j in 1..3) put(polar(b, nf + dir * 45f * j, pf[4] + (pb[4] - pf[4]) * j / 4f))
-    for (i in 8 downTo 0) put(polar(lerpP(a, b, i / 8f), nf + 180, pr(pb, i / 8f)))
+    val th = angOf(a, b); val dir = if (normA(th - nf) > 0) 1 else -1; val n = 10
+    val out = FloatArray(56); var k = 0
+    fun put(q: Pt) { out[k++] = q[0]; out[k++] = q[1] }
+    for (i in 0..n) put(polar(lerpP(a, b, i / n.toFloat()), nf, prof(pf, i / n.toFloat())))
+    for (j in 1..3) put(polar(b, nf + dir * 45f * j, pf.last() + (pb.last() - pf.last()) * j / 4f))
+    for (i in n downTo 0) put(polar(lerpP(a, b, i / n.toFloat()), nf + 180, prof(pb, i / n.toFloat())))
     for (j in 1..3) put(polar(a, nf + 180 + dir * 45f * j, pb[0] + (pf[0] - pb[0]) * j / 4f))
     return out
+}
+
+/** A point on a muscle segment: s along it, f across it (positive towards the front edge). */
+private fun onSeg(a: Pt, b: Pt, nf: Float, pf: FloatArray, pb: FloatArray, s: Float, fr: Float): Pt {
+    val c = lerpP(a, b, s)
+    return if (fr >= 0) polar(c, nf, prof(pf, s) * fr) else polar(c, nf + 180, prof(pb, s) * -fr)
 }
 
 class MoKf(
@@ -126,7 +144,8 @@ class MoPattern(
 
 /**
  * One draw op. kind: 'l' line (x1,y1,x2,y2,width), 'c' circle (x,y,r), 'r' rect (x,y,w,h), 'p' filled polygon
- * (x1,y1,x2,y2,...), 'q' the same with a background outline; col is a colour role.
+ * (x1,y1,x2,y2,...), 'o' a polygon outline in the background colour; col is a colour role (b body, d far limb,
+ * s muscle lines, e equipment, g background).
  */
 class MoOp(val kind: Char, val v: FloatArray, val col: Char)
 
@@ -313,18 +332,35 @@ fun motionFrame(p: MoPattern, u: Float): List<MoOp> {
     }
     scene(p.sc)
     fun limb(a: Pt, c: Pt, wd: Float, col: Char, o: Boolean) { if (o) line(a, c, wd + 4, 'g'); line(a, c, wd, col) }
-    // A muscle segment; front view limbs are symmetric, so their two sides are averaged.
-    fun mus(a: Pt, c: Pt, k: String, col: Char, o: Boolean) {
+    // Muscle segments. Front view limbs are symmetric, so their two sides are averaged.
+    class Seg(val a: Pt, val b: Pt, val k: String, val nf: Float, val pf: FloatArray, val pb: FloatArray)
+    fun segOf(a: Pt, c: Pt, k: String, nf0: Float? = null): Seg {
         var (pf, pb) = MUS.getValue(k)
-        if (front && k != "tf") { val m = FloatArray(5) { i -> (pf[i] + pb[i]) / 2 }; pf = m; pb = m }
-        val nf = if (k == "to" || k == "tf") angOf(a, c) + 90 * p.fc else angOf(a, c) - 90 * p.fc
-        ops.add(MoOp(if (o) 'q' else 'p', musPts(a, c, nf, pf, pb), col))
+        if (front && k != "tf") { val m = FloatArray(pf.size) { i -> (pf[i] + pb[i]) / 2 }; pf = m; pb = m }
+        val nf = nf0 ?: if (k == "to" || k == "tf" || k == "nk") angOf(a, c) + 90 * p.fc else angOf(a, c) - 90 * p.fc
+        return Seg(a, c, k, nf, pf, pb)
+    }
+    fun poly(sg: Seg, kind: Char, col: Char) = ops.add(MoOp(kind, musPts(sg.a, sg.b, sg.nf, sg.pf, sg.pb), col))
+    fun defs(sg: Seg) = DEF[sg.k]?.forEach { ln ->
+        val pts = (0 until ln.size / 2).map { i -> onSeg(sg.a, sg.b, sg.nf, sg.pf, sg.pb, ln[2 * i], ln[2 * i + 1]) }
+        for (i in 0 until pts.size - 1) line(pts[i], pts[i + 1], 1.3f, 's')
+    }
+    // A limb as one shape: outlines first (near side), then fills, then muscle lines, so joints show no seams.
+    fun body(segs: List<Seg>, col: Char, o: Boolean, d: Boolean) {
+        if (o) segs.forEach { poly(it, 'o', 'g') }
+        segs.forEach { poly(it, 'p', col) }
+        if (d) segs.forEach { defs(it) }
     }
     fun drawLeg(g: Leg, col: Char, o: Boolean) {
-        mus(g.hp, g.knee, "th", col, o); mus(g.knee, g.ankle, "sh", col, o)
-        if (g.toe != null) limb(g.ankle, g.toe, 6f, col, o) else circ(g.ankle[0], g.ankle[1] + 2, 5f, col)
+        val segs = mutableListOf(segOf(g.hp, g.knee, "th"), segOf(g.knee, g.ankle, "sh"))
+        if (g.toe != null) { val fd = angOf(g.ankle, g.toe); segs.add(segOf(polar(g.ankle, fd, -3f), polar(g.ankle, fd, 12f), "ft", fd - 90 * p.fc)) }
+        body(segs, col, o, col == 'b')
+        if (g.toe == null) circ(g.ankle[0], g.ankle[1] + 2, 5f, col)
     }
-    fun drawArm(g: ArmJ, col: Char, o: Boolean) { mus(g.sp, g.elb, "ua", col, o); mus(g.elb, g.hand, "fa", col, o); circ(g.hand[0], g.hand[1], 3.8f, col) }
+    fun drawArm(g: ArmJ, col: Char, o: Boolean) {
+        body(listOf(segOf(g.sp, g.elb, "ua"), segOf(g.elb, g.hand, "fa")), col, o, col == 'b')
+        circ(g.hand[0], g.hand[1], 4.3f, col)
+    }
     fun handProp(h: Pt, s: Int) {
         when (prop) {
             "db" -> { rect(h[0] - 10, h[1] - 3, 20f, 6f, 'e'); rect(h[0] - 12, h[1] - 6, 5f, 12f, 'e'); rect(h[0] + 7, h[1] - 6, 5f, 12f, 'e') }
@@ -337,9 +373,17 @@ fun motionFrame(p: MoPattern, u: Float): List<MoOp> {
         if (prop == "band") line(h, p.cab ?: legs[s].ankle, 2f, 'e')
     }
     fun torso() {
-        line(sh0, polar(sh0, t + num(ka.n, kb.n, 0f), 9f), if (front) 11f else 10f, 'b')
-        mus(hip, sh, if (front) "tf" else "to", 'b', false)
-        circ(head[0], head[1], 10.5f, 'b')
+        val hd = t + num(ka.n, kb.n, 0f)
+        poly(segOf(sh0, polar(sh0, hd, 11f), "nk"), 'p', 'b')
+        val ts = segOf(hip, sh, if (front) "tf" else "to")
+        poly(ts, 'p', 'b'); defs(ts)
+        // Head: an egg a little longer than wide, along the neck.
+        val hv = FloatArray(32)
+        for (i in 0 until 16) {
+            val a = i * 22.5f; val r = 10.2f * 9.4f / hypot(9.4f * cos(a * PI.toFloat() / 180), 10.2f * sin(a * PI.toFloat() / 180))
+            val q = polar(head, hd + a, r); hv[2 * i] = q[0]; hv[2 * i + 1] = q[1]
+        }
+        ops.add(MoOp('p', hv, 'b'))
     }
     if (front) {
         torso()
@@ -375,7 +419,7 @@ fun motionFrame(p: MoPattern, u: Float): List<MoOp> {
             when (o.kind) {
                 'l' -> { v[0] = (v[0] - vb[0]) * sc; v[1] = (v[1] - vb[1]) * sc; v[2] = (v[2] - vb[0]) * sc; v[3] = (v[3] - vb[1]) * sc; v[4] *= sc }
                 'c' -> { v[0] = (v[0] - vb[0]) * sc; v[1] = (v[1] - vb[1]) * sc; v[2] *= sc }
-                'p', 'q' -> { var i = 0; while (i < v.size) { v[i] = (v[i] - vb[0]) * sc; v[i + 1] = (v[i + 1] - vb[1]) * sc; i += 2 } }
+                'p', 'o' -> { var i = 0; while (i < v.size) { v[i] = (v[i] - vb[0]) * sc; v[i + 1] = (v[i + 1] - vb[1]) * sc; i += 2 } }
                 else -> { v[0] = (v[0] - vb[0]) * sc; v[1] = (v[1] - vb[1]) * sc; v[2] *= sc; v[3] *= sc }
             }
         }
@@ -392,7 +436,7 @@ fun motionBox(p: MoPattern): FloatArray {
         when (o.kind) {
             'l' -> if (!(o.col == 'e' && v[4] <= 4)) { add(v[0], v[1], v[4] / 2); add(v[2], v[3], v[4] / 2) }
             'c' -> add(v[0], v[1], v[2])
-            'p', 'q' -> { var i = 0; while (i < v.size) { add(v[i], v[i + 1], 0f); i += 2 } }
+            'p', 'o' -> { var i = 0; while (i < v.size) { add(v[i], v[i + 1], 0f); i += 2 } }
             else -> if (!(o.col == 'e' && v[2] > 150)) { add(v[0], v[1], 0f); add(v[0] + v[2], v[1] + v[3], 0f) }
         }
     }
@@ -400,31 +444,30 @@ fun motionBox(p: MoPattern): FloatArray {
 }
 
 /** Colours for the figure: body, far-side limbs, equipment, and the background it sits on (for outlines and hubs). */
-class MoColors(val body: Color, val far: Color, val eq: Color, val bg: Color)
+class MoColors(val body: Color, val far: Color, val eq: Color, val bg: Color, val shade: Color)
 
 @Composable
 fun moColors(bg: Color): MoColors {
     val p = LocalPal.current
-    return remember(p, bg) { MoColors(p.ac, lerp(bg, p.ac, 0.45f), lerp(bg, p.mu, 0.85f), bg) }
+    return remember(p, bg) { MoColors(p.ac, lerp(bg, p.ac, 0.45f), lerp(bg, p.mu, 0.85f), bg, lerp(p.ac, bg, 0.38f)) }
 }
 
 fun DrawScope.drawMotion(ops: List<MoOp>, c: MoColors, scale: Float? = null) {
     // Fit the 240x220 box, centred, unless the caller gives a scale (and has already moved the origin).
     val k = scale ?: min(size.width / 240f, size.height / 220f)
     val ox = if (scale != null) 0f else (size.width - 240f * k) / 2; val oy = if (scale != null) 0f else (size.height - 220f * k) / 2
-    fun col(r: Char) = when (r) { 'b' -> c.body; 'd' -> c.far; 'e' -> c.eq; else -> c.bg }
+    fun col(r: Char) = when (r) { 'b' -> c.body; 'd' -> c.far; 'e' -> c.eq; 's' -> c.shade; else -> c.bg }
     ops.forEach { o ->
         val v = o.v
         when (o.kind) {
             'l' -> drawLine(col(o.col), Offset(ox + v[0] * k, oy + v[1] * k), Offset(ox + v[2] * k, oy + v[3] * k), v[4] * k, StrokeCap.Round)
             'c' -> drawCircle(col(o.col), v[2] * k, Offset(ox + v[0] * k, oy + v[1] * k))
-            'p', 'q' -> {
+            'p', 'o' -> {
                 val path = Path()
                 path.moveTo(ox + v[0] * k, oy + v[1] * k)
                 var i = 2; while (i < v.size) { path.lineTo(ox + v[i] * k, oy + v[i + 1] * k); i += 2 }
                 path.close()
-                if (o.kind == 'q') drawPath(path, c.bg, style = Stroke(width = 3f * k, join = StrokeJoin.Round))
-                drawPath(path, col(o.col))
+                if (o.kind == 'o') drawPath(path, c.bg, style = Stroke(width = 3.4f * k, join = StrokeJoin.Round)) else drawPath(path, col(o.col))
             }
             else -> drawRect(col(o.col), Offset(ox + v[0] * k, oy + v[1] * k), Size(v[2] * k, v[3] * k))
         }
