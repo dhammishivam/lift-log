@@ -108,6 +108,8 @@ data class Measure(
 data class Settings(
     val kind: String = "settings",
     val rest: Int = 90,
+    /** The rest time last picked for each exercise (exercise id -> seconds): new sessions start with it. */
+    val exRest: Map<String, Int>? = null,
     val unit: String? = null,
     val sug: Boolean? = null,
     val lo: Int? = null,

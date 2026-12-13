@@ -87,7 +87,7 @@ fun parseRoutines(t: String, idx: Index): List<Routine>? {
                 val so = q as? JsonObject ?: return@mapNotNull null
                 WSet(t = ty[(s(so, "type") ?: "").lowercase()] ?: "n", kg = parseNum(s(so, "weight"))?.let { fromU(it, idx.lb) }, reps = parseNum(s(so, "reps")))
             } ?: emptyList()
-            if (sets.isEmpty()) null else ExItem(eid = eid, rest = parseNum(s(o, "rest"))?.toInt() ?: idx.lastRest(eid), note = "", sets = sets)
+            if (sets.isEmpty()) null else ExItem(eid = eid, rest = parseNum(s(o, "rest"))?.toInt() ?: idx.restFor(eid), note = "", sets = sets)
         } ?: emptyList()
         if (items.isEmpty()) null else Routine(id = "r_" + rid(), name = (s(r, "name") ?: "Coach routine").take(60), folder = (s(r, "folder") ?: "Coach").take(40), created = base + i, updated = base, exercises = items)
     }

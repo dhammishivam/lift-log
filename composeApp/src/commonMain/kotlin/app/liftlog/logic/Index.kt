@@ -70,6 +70,8 @@ class Index(val data: Data) {
     fun prevSets(eid: String, start: Long, excl: String?): List<WSet>? = h[eid]?.firstOrNull { it.start < start && it.wid != excl }?.sets
 
     fun lastRest(eid: String): Int = h[eid]?.firstOrNull { it.rest != null && !(it.w.src == "hevy" && it.rest == 0) }?.rest ?: settings.rest
+    /** The rest time to start an exercise with: the one last picked for it, else the last one logged, else the default. */
+    fun restFor(eid: String): Int = settings.exRest?.get(eid) ?: lastRest(eid)
 
     /** Records set in a live workout (best set per metric that beats all earlier sessions). */
     fun livePrs(a: Active, ei: Int): Map<Int, List<String>> {
@@ -154,7 +156,7 @@ class Index(val data: Data) {
         val names = rs.map { it.name.lowercase() }.toSet(); val from = nowMs() - 120L * 86_400_000; val base = nowMs()
         return by.entries.filter { (k, g) -> g.first >= 3 && g.second.start >= from && k.lowercase() !in names }
             .mapIndexed { i, (k, g) -> Routine(id = "r_" + rid(), name = k, created = base + i, updated = base,
-                exercises = g.second.exercises.map { it2 -> ExItem(it2.eid, "", it2.rest?.takeIf { r -> r > 0 } ?: lastRest(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, kg = s.kg, reps = s.reps, km = s.km, sec = s.sec) }) }) }
+                exercises = g.second.exercises.map { it2 -> ExItem(it2.eid, "", it2.rest?.takeIf { r -> r > 0 } ?: restFor(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, kg = s.kg, reps = s.reps, km = s.km, sec = s.sec) }) }) }
     }
 }
 

@@ -70,7 +70,7 @@ private fun workoutMenu(st: AppState, s: Screen.WorkoutDetail, w: Workout) {
     st.showMenu(w.title, listOf(
         MenuItem("Share as image") { st.shareWorkout(w) },
         MenuItem("Edit workout") { st.startWorkout { Active(id = w.id, editId = w.id, start = w.start, end = w.end, title = w.title, notes = w.notes, routineId = w.routineId, exercises = w.exercises.map { it.copy(sets = it.sets.map { s2 -> s2.copy(done = true) }) }) } },
-        MenuItem("Repeat workout") { st.startWorkout { st.fromTemplate(w.title, w.routineId, w.exercises) } },
+        MenuItem("Repeat workout") { st.startWorkout { st.fromTemplate(w.title, w.routineId, w.exercises.map { it.copy(note = "") }) } },
         MenuItem("Save as routine") { st.push(Screen.RoutineEditor(Routine(id = "r_" + rid(), name = w.title, exercises = w.exercises.map { it.copy(note = "", sets = it.sets.map { q -> WSet(t = q.t, kg = q.kg, reps = q.reps, km = q.km, sec = q.sec) }) }), true)) },
         MenuItem("Delete workout", danger = true) {
             st.confirm("Delete this workout?", "It is removed from your history and records.", "Delete workout") {

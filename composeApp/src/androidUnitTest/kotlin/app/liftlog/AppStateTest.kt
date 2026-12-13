@@ -47,6 +47,35 @@ class AppStateTest {
         assertEquals("", st.data.active!!.title)
     }
 
+    /* ---------- rest timer ---------- */
+
+    @Test fun aRestTimeChangedInAWorkoutCarriesToTheNextSession() {
+        val (st, _) = loadedState(Seed().routine(push))
+        st.handleAction("start:r_push")
+        val eid = st.data.active!!.exercises[0].eid
+        st.rememberRest(eid, 150, st.data.active!!.routineId)
+        assertEquals(150, st.data.settings.exRest!![eid])
+        assertEquals(150, st.data.routines["r_push"]!!.exercises[0].rest)
+        // The next session, from the routine or as an empty workout, starts with it.
+        assertEquals(150, st.fromTemplate("Push", "r_push", st.data.routines["r_push"]!!.exercises).exercises[0].rest)
+        assertEquals(150, st.blankItem(eid).rest)
+    }
+
+    @Test fun aRestTimeChangedWhileEditingAPastWorkoutLeavesTheRoutineAlone() {
+        val (st, _) = loadedState(Seed().routine(push))
+        val eid = push.exercises[0].eid
+        st.rememberRest(eid, 45, null)
+        assertEquals(45, st.data.settings.exRest!![eid])
+        assertEquals(push.exercises[0].rest, st.data.routines["r_push"]!!.exercises[0].rest)
+    }
+
+    @Test fun routineNotesShowInTheWorkout() {
+        val r = push.copy(exercises = listOf(push.exercises[0].copy(note = "Pause at the chest")))
+        val (st, _) = loadedState(Seed().routine(r))
+        st.handleAction("start:r_push")
+        assertEquals("Pause at the chest", st.data.active!!.exercises[0].note)
+    }
+
     /* ---------- ticking sets ---------- */
 
     @Test fun tickingASetFillsItsHintsAndStartsRest() {

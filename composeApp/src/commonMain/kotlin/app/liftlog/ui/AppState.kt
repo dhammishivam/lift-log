@@ -108,6 +108,17 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
 
     fun setSettings(f: (Settings) -> Settings) = store.putSettings(f(store.data.settings))
 
+    /**
+     * Picking a rest time is a choice for the exercise: remember it, and keep the live workout's routine in step so
+     * the next session starts with it. [routineId] is the routine the live workout came from (null when editing).
+     */
+    fun rememberRest(eid: String, sec: Int, routineId: String?) {
+        setSettings { it.copy(exRest = (it.exRest ?: emptyMap()) + (eid to sec)) }
+        val r = routineId?.let { store.data.routines[it] } ?: return
+        if (r.exercises.none { it.eid == eid && it.rest != sec }) return
+        store.putRoutine(r.copy(updated = nowMs(), exercises = r.exercises.map { if (it.eid == eid) it.copy(rest = sec) else it }))
+    }
+
     /* ---------- live workout ---------- */
     fun startWorkout(make: () -> Active) {
         val a = data.active
@@ -247,7 +258,9 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
         val w = Workout(id = id, title = f.title.trim().ifEmpty { defTitle() }, notes = f.notes, start = start, end = start + (min * 60000).toLong(), routineId = a.routineId, exercises = exs)
         store.putWorkout(w)
         if (f.upd && a.routineId != null) data.routines[a.routineId]?.let { r ->
-            store.putRoutine(r.copy(updated = nowMs(), exercises = exs.map { it.copy(note = "", sets = it.sets.map { s -> s.copy(rpe = null) }) }))
+            // The routine keeps its own exercise notes; this session's notes stay with the workout.
+            val rn = r.exercises.filter { !it.note.isNullOrBlank() }.associate { it.eid to it.note.orEmpty() }
+            store.putRoutine(r.copy(updated = nowMs(), exercises = exs.map { it.copy(note = rn[it.eid] ?: "", sets = it.sets.map { s -> s.copy(rpe = null) }) }))
         }
         store.setActive(null); stopRest(); timer = null
         stack.clear(); tab = Tab.History; hv = "list"; wsel = 11
@@ -262,11 +275,11 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
 
     fun fromTemplate(title: String, routineId: String?, exs: List<ExItem>) = Active(
         id = "w_" + rid(), start = nowMs(), title = title, routineId = routineId,
-        exercises = exs.map { it2 -> ExItem(it2.eid, "", it2.rest ?: idx.lastRest(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, p = SetVals(s.kg, s.reps, s.km, s.sec)) }) },
+        exercises = exs.map { it2 -> ExItem(it2.eid, it2.note, it2.rest ?: idx.restFor(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, p = SetVals(s.kg, s.reps, s.km, s.sec)) }) },
     )
     fun blankItem(eid: String): ExItem {
         val p = idx.prevSets(eid, nowMs(), null)
-        return ExItem(eid, "", idx.lastRest(eid), null, p?.map { WSet(t = it.t) } ?: listOf(WSet()))
+        return ExItem(eid, "", idx.restFor(eid), null, p?.map { WSet(t = it.t) } ?: listOf(WSet()))
     }
 
     /* ---------- other actions ---------- */

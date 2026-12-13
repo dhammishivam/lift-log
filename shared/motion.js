@@ -17,6 +17,37 @@ function moIk(a, b, l1, l2, pref) {
   const k = pref === 'u' ? (p => -p[1]) : pref === 'f' ? (p => p[0]) : pref === 'b' ? (p => -p[0]) : (p => p[1]);
   return k(p1) >= k(p2) ? p1 : p2;
 }
+function moNorm(a) { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : a; }
+// Two-bone IK that respects anatomy. kind 'k' (knee): the shin folds back behind the thigh; kind 'e' (elbow): the
+// forearm folds forward of the upper arm. fc is 1 when the body's front is on the torso's left-hand turn (t + 90),
+// -1 when lying face down. Front-view limbs use a plain world preference instead (pref).
+function moIkA(a, b, l1, l2, kind, fc) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+  if (d < 0.001) return [a[0] + l1, a[1]];
+  const dc = Math.max(Math.abs(l1 - l2) + 0.01, Math.min(d, l1 + l2 - 0.01));
+  const an = Math.atan2(dy, dx), c = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + dc * dc - l2 * l2) / (2 * l1 * dc))));
+  const c1 = [a[0] + Math.cos(an + c) * l1, a[1] + Math.sin(an + c) * l1], c2 = [a[0] + Math.cos(an - c) * l1, a[1] + Math.sin(an - c) * l1];
+  const bend = p => moNorm(moAng(p, b) - moAng(a, p)) * fc * (kind === 'k' ? 1 : -1);
+  return bend(c1) >= bend(c2) ? c1 : c2;
+}
+// Muscle silhouettes: half-widths at 0, 1/4, 1/2, 3/4 and the end of each segment, front (anterior) and back side.
+const MO_MUS = {
+  th: [[8.6, 10.4, 9.6, 7.6, 5.8], [8.8, 8.4, 7.4, 6.2, 5.4]],     // quads / hamstrings
+  sh: [[5.2, 4.8, 4.2, 3.5, 3], [5.8, 8.8, 7.2, 4.6, 3.2]],       // shin / calf
+  ua: [[8.6, 6.4, 7.8, 6.4, 4.8], [8.6, 8, 7.2, 5.8, 4.8]],       // deltoid cap, biceps / triceps
+  fa: [[5, 5.9, 4.8, 3.7, 3], [5, 6.1, 5, 3.7, 3]],               // forearm
+  to: [[9.2, 8.4, 9.6, 13, 10.4], [12, 8.6, 9.8, 11.8, 9.6]],     // abs and chest / glutes, lower back, lats and traps
+  tf: [[13.5, 11.4, 13, 17.6, 16.4], [13.5, 11.4, 13, 17.6, 16.4]], // torso from the front: V taper
+};
+function moMus(a, b, nf, pf, pb) {
+  const pr = (P, s) => { const x = s * 4, i = Math.min(3, Math.floor(x)), f = x - i, w = (1 - Math.cos(f * Math.PI)) / 2; return P[i] + (P[i + 1] - P[i]) * w; };
+  const th = moAng(a, b), dir = moNorm(th - nf) > 0 ? 1 : -1, pts = [];
+  for (let i = 0; i <= 8; i++) { const c = moLp(a, b, i / 8); pts.push(moP(c, nf, pr(pf, i / 8))); }
+  for (let j = 1; j <= 3; j++) pts.push(moP(b, nf + dir * 45 * j, pf[4] + (pb[4] - pf[4]) * j / 4));
+  for (let i = 8; i >= 0; i--) { const c = moLp(a, b, i / 8); pts.push(moP(c, nf + 180, pr(pb, i / 8))); }
+  for (let j = 1; j <= 3; j++) pts.push(moP(a, nf + 180 + dir * 45 * j, pb[0] + (pf[0] - pb[0]) * j / 4));
+  return pts;
+}
 function moEase(x) { return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 // Which two keyframes and how far between them, for phase u in [0,1).
 function moSeg(P, u) {
@@ -43,7 +74,7 @@ function moHold(mode, front, s, B) {
     return {a: [94, 91]};
   }
   switch (mode) {
-    case 'back': { const bar = moP(moP(sh, t - 90, 8), t, -3); return {h: moP(moP(sh, t - 90, 13), t, 2), bar}; }
+    case 'back': { const bar = moP(moP(sh, t - 90, 8), t, -3); return {h: moP(moP(sh, t - 90, 13), t, 2), bar, ep: 'd'}; }
     case 'chest': { const bar = moP(moP(sh, t + 90, 14), t, -7); return {h: bar, bar}; }
     case 'front': return {a: [t + 90, t + 90]};
     case 'over': return {a: [-93, -92]};
@@ -84,10 +115,10 @@ function moFrame(P, u, equip, opt) {
     } else {
       const tg = k => k.f ? mir(k.f[s], s) : (() => { const kk = moP(hp, mirA(k.l[s][0], s), th); return moP(kk, mirA(k.l[s][1], s), L.SH); })();
       const target = moLp(tg(A), tg(Bk), w);
-      knee = moIk(hp, target, th, L.SH, prefS(kn[s], s));
+      knee = front ? moIk(hp, target, th, L.SH, prefS(kn[s], s)) : moIkA(hp, target, th, L.SH, 'k', P.fc || 1);
       ankle = moP(knee, moAng(knee, target), L.SH);
     }
-    const fd = (A.fd && Bk.fd) ? moLerp(A.fd[s], Bk.fd[s], w) : moAng(knee, ankle) - 90;
+    const fd = (A.fd && Bk.fd) ? moLerp(A.fd[s], Bk.fd[s], w) : moAng(knee, ankle) - 90 * (P.fc || 1);
     legs.push({hp, knee, ankle, toe: front ? null : moP(ankle, fd, L.FT)});
     // Arms
     const sp = B.shs[s], ua = L.UA * as[s], fa = L.FA * as[s];
@@ -110,7 +141,9 @@ function moFrame(P, u, equip, opt) {
     } else {
       const tg = r => r.h || moP(moP(sp, r.a[0], ua), r.a[1], fa);
       const target = moLp(tg(ra), tg(rb), w);
-      elb = moIk(sp, target, ua, fa, prefS(el[s], s));
+      // Hands on a bar behind the neck: the arms are out to the sides, so from the side the elbow simply points down.
+      const ep = ra.ep || rb.ep;
+      elb = front ? moIk(sp, target, ua, fa, prefS(el[s], s)) : ep ? moIk(sp, target, ua, fa, ep) : moIkA(sp, target, ua, fa, 'e', P.fc || 1);
       hand = moP(elb, moAng(elb, target), fa);
     }
     arms.push({sp, elb, hand});
@@ -139,8 +172,17 @@ function moFrame(P, u, equip, opt) {
   }
   scene(P.sc);
   const limb = (a, b, wd, c, o) => { if (o) ops.push(['l', a[0], a[1], b[0], b[1], wd + 4, 'g']); ops.push(['l', a[0], a[1], b[0], b[1], wd, c]); };
-  const drawLeg = (g, c, o) => { limb(g.hp, g.knee, 12, c, o); limb(g.knee, g.ankle, 11, c, o); if (g.toe) limb(g.ankle, g.toe, 7, c); else ops.push(['c', g.ankle[0], g.ankle[1] + 2, 5, c]); };
-  const drawArm = (g, c, o) => { limb(g.sp, g.elb, 10, c, o); limb(g.elb, g.hand, 9, c, o); };
+  const fcv = P.fc || 1;
+  // A muscle segment; front view limbs are symmetric, so their two sides are averaged.
+  const mus = (a, b, k, c, o) => {
+    let [pf, pb] = MO_MUS[k];
+    if (front && k !== 'tf') { const m = pf.map((v, i) => (v + pb[i]) / 2); pf = m; pb = m; }
+    const nf = k === 'to' || k === 'tf' ? moAng(a, b) + 90 * fcv : moAng(a, b) - 90 * fcv;
+    const pts = moMus(a, b, nf, pf, pb), op = [o ? 'q' : 'p'];
+    pts.forEach(p => op.push(p[0], p[1])); op.push(c); ops.push(op);
+  };
+  const drawLeg = (g, c, o) => { mus(g.hp, g.knee, 'th', c, o); mus(g.knee, g.ankle, 'sh', c, o); if (g.toe) limb(g.ankle, g.toe, 6, c, o); else ops.push(['c', g.ankle[0], g.ankle[1] + 2, 5, c]); };
+  const drawArm = (g, c, o) => { mus(g.sp, g.elb, 'ua', c, o); mus(g.elb, g.hand, 'fa', c, o); ops.push(['c', g.hand[0], g.hand[1], 3.8, c]); };
   const handProp = (h, s) => {
     if (prop === 'db') { ops.push(['r', h[0] - 10, h[1] - 3, 20, 6, E]); ops.push(['r', h[0] - 12, h[1] - 6, 5, 12, E]); ops.push(['r', h[0] + 7, h[1] - 6, 5, 12, E]); }
     else if (prop === 'kb') { ops.push(['l', h[0], h[1], h[0], h[1] + 6, 3, E]); ops.push(['c', h[0], h[1] + 12, 8, E]); }
@@ -151,9 +193,9 @@ function moFrame(P, u, equip, opt) {
     if (prop === 'band') { const c = P.cab || legs[s].ankle; ops.push(['l', h[0], h[1], c[0], c[1], 2, E]); }
   };
   const torso = () => {
-    limb(B.hip, B.sh, front ? 28 : 19, 'b');
-    if (front) limb(B.shs[0], B.shs[1], 12, 'b');
-    ops.push(['c', B.head[0], B.head[1], 11, 'b']);
+    limb(B.sh0, moP(B.sh0, B.t + num('n', 0), 9), front ? 11 : 10, 'b');
+    mus(B.hip, B.sh, front ? 'tf' : 'to', 'b', false);
+    ops.push(['c', B.head[0], B.head[1], 10.5, 'b']);
   };
   if (front) {
     torso();
@@ -179,10 +221,12 @@ function moFrame(P, u, equip, opt) {
     else handProp(arms[0].hand, 0);
   }
   scene(P.sf);
+  if (opt.joints) opt.J = {front, fc: P.fc || 1, hip: B.hip, sh: B.sh, t: B.t, head: B.head, legs, arms};
   if (P.vb) { const [vx, vy, vw, vh] = P.vb, sx = 240 / vw, sy = 220 / vh, sc = Math.min(sx, sy);
     ops.forEach(o => { const k = o[0];
       if (k === 'l') { o[1] = (o[1] - vx) * sc; o[2] = (o[2] - vy) * sc; o[3] = (o[3] - vx) * sc; o[4] = (o[4] - vy) * sc; o[5] *= sc; }
       else if (k === 'c') { o[1] = (o[1] - vx) * sc; o[2] = (o[2] - vy) * sc; o[3] *= sc; }
+      else if (k === 'p' || k === 'q') { for (let i = 1; i < o.length - 1; i += 2) { o[i] = (o[i] - vx) * sc; o[i + 1] = (o[i + 1] - vy) * sc; } }
       else { o[1] = (o[1] - vx) * sc; o[2] = (o[2] - vy) * sc; o[3] *= sc; o[4] *= sc; } }); }
   return ops;
 }
@@ -207,6 +251,7 @@ function moBox(P, equip) {
   for (let i = 0; i < 16; i++) moFrame(P, i / 16, equip).forEach(o => {
     if (o[0] === 'l') { if (o[6] === 'e' && o[5] <= 4) return; add(o[1], o[2], o[5] / 2); add(o[3], o[4], o[5] / 2); }
     else if (o[0] === 'c') add(o[1], o[2], o[3]);
+    else if (o[0] === 'p' || o[0] === 'q') { for (let i = 1; i < o.length - 1; i += 2) add(o[i], o[i + 1], 0); }
     else if (!(o[5] === 'e' && o[3] > 150)) { add(o[1], o[2], 0); add(o[1] + o[3], o[2] + o[4], 0); }
   });
   return [x0, y0, x1, y1];
@@ -216,6 +261,13 @@ function moDraw(ctx, ops, col, scale) {
   ops.forEach(o => {
     if (o[0] === 'l') { ctx.strokeStyle = col[o[6]]; ctx.lineWidth = o[5]; ctx.beginPath(); ctx.moveTo(o[1], o[2]); ctx.lineTo(o[3], o[4]); ctx.stroke(); }
     else if (o[0] === 'c') { ctx.fillStyle = col[o[4]]; ctx.beginPath(); ctx.arc(o[1], o[2], o[3], 0, 7); ctx.fill(); }
+    else if (o[0] === 'p' || o[0] === 'q') {
+      const c = o[o.length - 1]; ctx.beginPath(); ctx.moveTo(o[1], o[2]);
+      for (let i = 3; i < o.length - 1; i += 2) ctx.lineTo(o[i], o[i + 1]);
+      ctx.closePath(); ctx.lineJoin = 'round';
+      if (o[0] === 'q') { ctx.strokeStyle = col.g; ctx.lineWidth = 3; ctx.stroke(); }
+      ctx.fillStyle = col[c]; ctx.fill();
+    }
     else { ctx.fillStyle = col[o[5]]; ctx.fillRect(o[1], o[2], o[3], o[4]); }
   });
   ctx.restore();

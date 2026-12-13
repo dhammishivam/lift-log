@@ -150,7 +150,10 @@ fun ExerciseCard(st: AppState, ctx: CardCtx, ei: Int, ssi: Pair<Char, Long>?) {
             textStyle = TextStyle(fontFamily = LocalFont.current, color = p.ink, fontSize = 15.sp), cursorBrush = SolidColor(p.ac),
             decorationBox = { inner -> Box { if ((it.note ?: "").isEmpty()) Mu("Add notes here…", size = 15.sp); inner() } })
         Row(Modifier.clickable {
-            st.showMenu("Rest timer", RESTS.map { s -> MenuItem(fmtRest(s), on = s == (it.rest ?: 0)) { upd { e -> e.copy(rest = s) } } })
+            st.showMenu("Rest timer", RESTS.map { s -> MenuItem(fmtRest(s), on = s == (it.rest ?: 0)) {
+                upd { e -> e.copy(rest = s) }
+                st.rememberRest(it.eid, s, if (live && ctx.editId == null) ctx.active?.routineId else null)
+            } })
         }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.clock, null, Modifier.size(16.dp), tint = p.ac); Spacer(Modifier.width(6.dp)); Txt("Rest timer: ${fmtRest(it.rest)}", size = 14.sp, weight = FontWeight.Medium, color = p.ac)
         }
@@ -294,7 +297,7 @@ private fun exerciseMenu(st: AppState, ctx: CardCtx, ei: Int) {
     m += MenuItem(if (idx.pin(it.eid).isNotEmpty()) "Edit pinned note" else "Pin a note") { st.push(Screen.PinEditor(it.eid, idx.pin(it.eid))) }
     if (n > 1) m += MenuItem("Reorder exercises") { openReorder(st, ctx) }
     m += MenuItem("Replace exercise") {
-        st.push(Screen.Picker("replace") { ids -> val cur = ctx.items; ctx.set(cur.toMutableList().also { l -> if (ei < l.size) l[ei] = l[ei].copy(eid = ids[0], rest = idx.lastRest(ids[0]), sets = l[ei].sets.map { s -> WSet(t = s.t) }) }) })
+        st.push(Screen.Picker("replace") { ids -> val cur = ctx.items; ctx.set(cur.toMutableList().also { l -> if (ei < l.size) l[ei] = l[ei].copy(eid = ids[0], rest = idx.restFor(ids[0]), sets = l[ei].sets.map { s -> WSet(t = s.t) }) }) })
     }
     m += MenuItem("Remove exercise", danger = true) {
         val snap = items
