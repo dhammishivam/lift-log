@@ -37,7 +37,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance light; sleep 4; xcrun simctl io "$UDID" screenshot shots/3-light.png
       - name: Pack the Xcode project
         if: always()
-        run: cd iosApp && zip -qr ../shots/LiftLog.xcodeproj.zip LiftLog.xcodeproj || true; cp iosApp/build.log shots/ || true
+        run: mkdir -p shots && cd iosApp && zip -qr ../shots/LiftLog.xcodeproj.zip LiftLog.xcodeproj || true; cp iosApp/build.log shots/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

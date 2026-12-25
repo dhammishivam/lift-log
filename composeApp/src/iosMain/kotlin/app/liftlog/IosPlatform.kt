@@ -58,6 +58,7 @@ import platform.UIKit.UIImageWriteToSavedPhotosAlbum
 import platform.UIKit.UINotificationFeedbackGenerator
 import platform.UIKit.UINotificationFeedbackType
 import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
 import platform.UniformTypeIdentifiers.UTTypeCommaSeparatedText
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypeJSON
@@ -266,9 +267,9 @@ class IosPlatform : Platform {
         val secs = (atMillis - NSDate().timeIntervalSince1970 * 1000) / 1000.0
         if (secs < 1.0) return
         val content = UNMutableNotificationContent()
-        content.title = "Rest over. Go!"
-        content.body = "Time for your next set."
-        content.sound = UNNotificationSound.soundNamed("rest_over_alert.caf")
+        content.setTitle("Rest over. Go!")
+        content.setBody("Time for your next set.")
+        content.setSound(UNNotificationSound.soundNamed("rest_over_alert.caf"))
         c.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("rest", content, UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(secs, repeats = false)), null)
     }
 

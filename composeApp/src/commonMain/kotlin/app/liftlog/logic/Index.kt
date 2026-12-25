@@ -141,7 +141,7 @@ class Index(val data: Data) {
     }
 
     fun weekRuns(): Pair<Int, Int> {
-        val weeks = ws.map { weekStart(it.start) }.toSortedSet()
+        val weeks = ws.map { weekStart(it.start) }.distinct().sorted()
         var k = weekStart(nowMs()); if (k !in weeks) k = addDays(k, -7)
         var cur = 0; while (k in weeks) { cur++; k = addDays(k, -7) }
         var best = 0; var run = 0; var prev: Long? = null
