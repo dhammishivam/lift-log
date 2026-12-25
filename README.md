@@ -39,3 +39,15 @@ web/index.html              the Lift Log web app (same features, data in your Cl
 ```
 
 Data is stored as JSON documents in a single SQLite table. Each document is a workout, routine, custom exercise, measurement, setting, pin or the active workout, in the same shape the web app uses, so cloud sync can be added later without migrating anything.
+
+## iPhone (free Apple ID, from Xcode)
+
+1. Pull the latest code, then open `iosApp/LiftLog.xcodeproj` in Xcode.
+2. Select the **LiftLog** target, then **Signing & Capabilities**, and pick your personal team.
+3. Plug in the iPhone, pick it as the run destination, and press **Run**. The first build takes a while:
+   Gradle compiles the shared Kotlin code (it uses Android Studio's Java if `JAVA_HOME` isn't set).
+4. On the iPhone, trust the developer once under **Settings > General > VPN & Device Management**.
+
+Apps signed with a free Apple ID stop opening after 7 days: plug in and press Run again (your data stays).
+Home-screen widgets and the lock-screen workout card need a paid Apple Developer account.
+The iOS workflow (Actions > iOS app) builds the app, runs it in the simulator and regenerates the project with XcodeGen.

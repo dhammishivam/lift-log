@@ -9,7 +9,7 @@ captures/
 .cxx/
 *.keystore
 *.jks
-iosApp/*.xcodeproj
+iosApp/build/
 iosApp/Pods/
 xcuserdata/
 
