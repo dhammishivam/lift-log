@@ -7,6 +7,8 @@ on:
 
 jobs:
   ios:
+    permissions:
+      contents: write
     runs-on: macos-15-intel  # Apple Silicon Mac runners are often out of capacity
     timeout-minutes: 75
     steps:
@@ -38,6 +40,13 @@ jobs:
       - name: Pack the Xcode project
         if: always()
         run: mkdir -p shots && cd iosApp && zip -qr ../shots/LiftLog.xcodeproj.zip LiftLog.xcodeproj || true; cp iosApp/build.log shots/ || true
+      - name: Attach the screenshots and Xcode project to the ios-build draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-build >/dev/null 2>&1 || gh release create ios-build --draft --title "iOS build" --notes "Simulator screenshots and the generated Xcode project. Draft: not public."
+          gh release upload ios-build shots/* --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:
