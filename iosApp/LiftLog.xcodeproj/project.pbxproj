@@ -7,12 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		069A7D0B802F8112395C1BD9 /* LiftLogLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 86AC99B1866704815D62C3EC /* LiftLogLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		153D0500D0E58E078E056F5F /* mascot_champ.webp in Resources */ = {isa = PBXBuildFile; fileRef = 37B8F0C1466CF8B80B67AD22 /* mascot_champ.webp */; };
+		1AE1581FE64EC5B4F2148BA9 /* LiveCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50CEC8C4A36DE644D0BC5758 /* LiveCard.swift */; };
 		3F1D04725B838D9173169AC9 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33723A54A0288B9D96381D80 /* ContentView.swift */; };
 		451C2D0CAB6B91ECE1199B9A /* set_done.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 34295B77BCA9E736570BCF6D /* set_done.m4a */; };
 		5488075923E576A9365961B2 /* finish.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 6F50878B19C45C74686C2DF9 /* finish.m4a */; };
 		61F6A8BCEC80C3FB71E543B6 /* rest_over.m4a in Resources */ = {isa = PBXBuildFile; fileRef = BB51CB323451E053FD95E3EA /* rest_over.m4a */; };
+		6B951B8805053B9900016D90 /* WorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7082B2AF79E4624FA3A7A489 /* WorkoutAttributes.swift */; };
 		7071738200ADDB89AAD19ED0 /* mascot_classic.webp in Resources */ = {isa = PBXBuildFile; fileRef = 379F8A6F2EEC4A3E6AAC0C75 /* mascot_classic.webp */; };
+		74A12C2362D575C84FEFCF0E /* CardIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FDA6FD1D52854A0BCFD71E /* CardIntents.swift */; };
 		798B5FA46F63A3021627A999 /* space_grotesk_semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 51CF020A5170B1ACBEBFAE9D /* space_grotesk_semibold.ttf */; };
 		8017938F3C093D8B8EACB884 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1AFC8C98734244D407D430B9 /* Assets.xcassets */; };
 		88D6F3CED11D65D43416671C /* record.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B73A3F7FBA0089A6EE1D71D0 /* record.m4a */; };
@@ -20,11 +24,38 @@
 		8F321AC768735C04B47E73C2 /* space_grotesk_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 08EF6851282600ADD2763FC2 /* space_grotesk_regular.ttf */; };
 		A4A0EB713B6DD3C6CAD504E5 /* space_grotesk_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BDD2239AEA2FE95FBEBF794F /* space_grotesk_bold.ttf */; };
 		AAE9A0123CAF802B2A971ADF /* countdown.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 95798AC8DAE325561A5570E6 /* countdown.m4a */; };
+		B57A198E5B08F86B244AB8C1 /* WorkoutAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7082B2AF79E4624FA3A7A489 /* WorkoutAttributes.swift */; };
+		BB12CF31902F85113D4B394B /* CardIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FDA6FD1D52854A0BCFD71E /* CardIntents.swift */; };
+		C116ACA5DB8BB39F98C89541 /* LiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2FE46CA8837697BEB55D54 /* LiveActivity.swift */; };
 		C20CB77C08A267B97D9C59C6 /* rest_over_alert.caf in Resources */ = {isa = PBXBuildFile; fileRef = 917223B6138F684D51953481 /* rest_over_alert.caf */; };
 		C743FCC1B5B3B251774CA1AC /* mascot_titan.webp in Resources */ = {isa = PBXBuildFile; fileRef = D9232FD457363DCFF6D56EAB /* mascot_titan.webp */; };
 		E9E4E6DF0D07F95185FD5398 /* mascot_pump.webp in Resources */ = {isa = PBXBuildFile; fileRef = 7B687E8099BF679917719532 /* mascot_pump.webp */; };
 		F478A5FA07FCF8129042A675 /* space_grotesk_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3E153B2DB24D8D1C5E95C068 /* space_grotesk_medium.ttf */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6F2007202587083B519CF1C1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5C8E0CDA7E8205AE56A29E85 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EDB25E9E658BFBA1BE4362D6;
+			remoteInfo = LiftLogLive;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		165041FAF07CA0554B441F67 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				069A7D0B802F8112395C1BD9 /* LiftLogLive.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		08EF6851282600ADD2763FC2 /* space_grotesk_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = space_grotesk_regular.ttf; sourceTree = "<group>"; };
@@ -35,13 +66,19 @@
 		379F8A6F2EEC4A3E6AAC0C75 /* mascot_classic.webp */ = {isa = PBXFileReference; path = mascot_classic.webp; sourceTree = "<group>"; };
 		37B8F0C1466CF8B80B67AD22 /* mascot_champ.webp */ = {isa = PBXFileReference; path = mascot_champ.webp; sourceTree = "<group>"; };
 		3E153B2DB24D8D1C5E95C068 /* space_grotesk_medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = space_grotesk_medium.ttf; sourceTree = "<group>"; };
+		50CEC8C4A36DE644D0BC5758 /* LiveCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCard.swift; sourceTree = "<group>"; };
 		51CF020A5170B1ACBEBFAE9D /* space_grotesk_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = space_grotesk_semibold.ttf; sourceTree = "<group>"; };
 		6F50878B19C45C74686C2DF9 /* finish.m4a */ = {isa = PBXFileReference; path = finish.m4a; sourceTree = "<group>"; };
+		7082B2AF79E4624FA3A7A489 /* WorkoutAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAttributes.swift; sourceTree = "<group>"; };
+		77FDA6FD1D52854A0BCFD71E /* CardIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardIntents.swift; sourceTree = "<group>"; };
 		7B687E8099BF679917719532 /* mascot_pump.webp */ = {isa = PBXFileReference; path = mascot_pump.webp; sourceTree = "<group>"; };
 		85034D1B9231C25CDE0F365E /* LiftLog.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftLog.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		86AC99B1866704815D62C3EC /* LiftLogLive.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LiftLogLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		8C2FE46CA8837697BEB55D54 /* LiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivity.swift; sourceTree = "<group>"; };
 		8CC9B4E934615A822731E44B /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		917223B6138F684D51953481 /* rest_over_alert.caf */ = {isa = PBXFileReference; path = rest_over_alert.caf; sourceTree = "<group>"; };
 		95798AC8DAE325561A5570E6 /* countdown.m4a */ = {isa = PBXFileReference; path = countdown.m4a; sourceTree = "<group>"; };
+		AD54B0886455A8430B0048F5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B73A3F7FBA0089A6EE1D71D0 /* record.m4a */ = {isa = PBXFileReference; path = record.m4a; sourceTree = "<group>"; };
 		BB51CB323451E053FD95E3EA /* rest_over.m4a */ = {isa = PBXFileReference; path = rest_over.m4a; sourceTree = "<group>"; };
 		BDD2239AEA2FE95FBEBF794F /* space_grotesk_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = space_grotesk_bold.ttf; sourceTree = "<group>"; };
@@ -56,15 +93,26 @@
 				33723A54A0288B9D96381D80 /* ContentView.swift */,
 				25537655CF0BBE79712A0619 /* Info.plist */,
 				8CC9B4E934615A822731E44B /* iOSApp.swift */,
+				8C2FE46CA8837697BEB55D54 /* LiveActivity.swift */,
 				FFAEB18EDC9B29792775EAA6 /* Resources */,
 			);
 			path = iosApp;
+			sourceTree = "<group>";
+		};
+		3BF620DD9BD6D3DA290533B6 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				77FDA6FD1D52854A0BCFD71E /* CardIntents.swift */,
+				7082B2AF79E4624FA3A7A489 /* WorkoutAttributes.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		992BE1DBD1C3B59B273DC34C /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				85034D1B9231C25CDE0F365E /* LiftLog.app */,
+				86AC99B1866704815D62C3EC /* LiftLogLive.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -73,8 +121,19 @@
 			isa = PBXGroup;
 			children = (
 				20C012AB24F3A967C6CBD835 /* iosApp */,
+				E717BA46FA07DD96FA422A6B /* LiftLogLive */,
+				3BF620DD9BD6D3DA290533B6 /* Shared */,
 				992BE1DBD1C3B59B273DC34C /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		E717BA46FA07DD96FA422A6B /* LiftLogLive */ = {
+			isa = PBXGroup;
+			children = (
+				AD54B0886455A8430B0048F5 /* Info.plist */,
+				50CEC8C4A36DE644D0BC5758 /* LiveCard.swift */,
+			);
+			path = LiftLogLive;
 			sourceTree = "<group>";
 		};
 		FFAEB18EDC9B29792775EAA6 /* Resources */ = {
@@ -108,10 +167,12 @@
 				2C76FF57705B39AB91841F7E /* Compile Kotlin framework */,
 				BBF94EF372C03BFBB565C027 /* Sources */,
 				73CD732BEE3F0F01A97E36A3 /* Resources */,
+				165041FAF07CA0554B441F67 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				161F0032B224076A89E36E12 /* PBXTargetDependency */,
 			);
 			name = LiftLog;
 			packageProductDependencies = (
@@ -119,6 +180,23 @@
 			productName = LiftLog;
 			productReference = 85034D1B9231C25CDE0F365E /* LiftLog.app */;
 			productType = "com.apple.product-type.application";
+		};
+		EDB25E9E658BFBA1BE4362D6 /* LiftLogLive */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB71AFB8610D515EF4E3B96A /* Build configuration list for PBXNativeTarget "LiftLogLive" */;
+			buildPhases = (
+				EF728B14563478A559EB33E6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiftLogLive;
+			packageProductDependencies = (
+			);
+			productName = LiftLogLive;
+			productReference = 86AC99B1866704815D62C3EC /* LiftLogLive.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -130,6 +208,11 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					6201C61E7C5E34AC0A26B0BE = {
+						DevelopmentTeam = 5L95288M3Z;
+						ProvisioningStyle = Automatic;
+					};
+					EDB25E9E658BFBA1BE4362D6 = {
+						DevelopmentTeam = 5L95288M3Z;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -149,6 +232,7 @@
 			projectRoot = "";
 			targets = (
 				6201C61E7C5E34AC0A26B0BE /* LiftLog */,
+				EDB25E9E658BFBA1BE4362D6 /* LiftLogLive */,
 			);
 		};
 /* End PBXProject section */
@@ -205,14 +289,56 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB12CF31902F85113D4B394B /* CardIntents.swift in Sources */,
 				3F1D04725B838D9173169AC9 /* ContentView.swift in Sources */,
+				C116ACA5DB8BB39F98C89541 /* LiveActivity.swift in Sources */,
+				B57A198E5B08F86B244AB8C1 /* WorkoutAttributes.swift in Sources */,
 				8B27336CCF83F4C4750F31B4 /* iOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EF728B14563478A559EB33E6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74A12C2362D575C84FEFCF0E /* CardIntents.swift in Sources */,
+				1AE1581FE64EC5B4F2148BA9 /* LiveCard.swift in Sources */,
+				6B951B8805053B9900016D90 /* WorkoutAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		161F0032B224076A89E36E12 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EDB25E9E658BFBA1BE4362D6 /* LiftLogLive */;
+			targetProxy = 6F2007202587083B519CF1C1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		602CABF71ABA96D2F245E7B9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5L95288M3Z;
+				INFOPLIST_FILE = LiftLogLive/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.krishiv.liftlog.live;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 		745A41C00F32B2586AED1869 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -220,6 +346,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5L95288M3Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -235,6 +362,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.krishiv.liftlog;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LIFTLOG_APP";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
@@ -246,6 +374,7 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5L95288M3Z;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
@@ -261,9 +390,31 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.krishiv.liftlog;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LIFTLOG_APP";
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		B4179B6E221A5E52FD1AD538 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5L95288M3Z;
+				INFOPLIST_FILE = LiftLogLive/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.krishiv.liftlog.live;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
 		};
 		BC2880609E3E51EFAEEE37FC /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -392,6 +543,15 @@
 			buildConfigurations = (
 				745A41C00F32B2586AED1869 /* Debug */,
 				7DBD0A2D1A75796F94F952AF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BB71AFB8610D515EF4E3B96A /* Build configuration list for PBXNativeTarget "LiftLogLive" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4179B6E221A5E52FD1AD538 /* Debug */,
+				602CABF71ABA96D2F245E7B9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
