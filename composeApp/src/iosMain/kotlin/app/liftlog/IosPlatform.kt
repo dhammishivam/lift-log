@@ -2,11 +2,15 @@
 
 package app.liftlog
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
+import app.liftlog.data.LiveInfo
 import app.liftlog.data.Platform
 import app.liftlog.data.bundleBytes
 import app.liftlog.data.toByteArray
@@ -29,6 +33,8 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSDate
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
@@ -47,6 +53,8 @@ import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
@@ -65,6 +73,7 @@ import platform.UniformTypeIdentifiers.UTTypeJSON
 import platform.UniformTypeIdentifiers.UTTypeText
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatusDenied
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
@@ -76,8 +85,8 @@ import platform.darwin.dispatch_get_main_queue
 
 /**
  * iOS platform services: files through the system file picker and "Save to Files", photos through the photo picker,
- * sounds that mix with music, haptics, the rest-over notification and the share sheet. Home-screen widgets and the
- * lock-screen workout card need app extensions, which a free Apple ID can't sign, so they're not here yet.
+ * sounds that mix with music, haptics, the rest-over notification, the lock-screen workout card (drawn in Swift,
+ * see [LiveBridge]) and the share sheet.
  */
 class IosPlatform : Platform {
     override val name = "iOS"
@@ -250,6 +259,7 @@ class IosPlatform : Platform {
     override fun setSounds(on: Boolean) { soundsOn = on; if (on) players }
     override fun sound(kind: String) {
         if (!soundsOn || !foreground) return
+        if (kind == "rest" && lateForRest()) return
         val p = players[kind] ?: return
         p.volume = if (kind == "count") 0.7f else 1f
         p.currentTime = 0.0
@@ -259,11 +269,17 @@ class IosPlatform : Platform {
     /* ---------- rest over while Lift Log is in the background ---------- */
 
     private var askedNotifications = false
+    /** When the last rest was due to end; kept after it's cleared, so a late "rest over" can be told apart. */
+    private var lastRestEnd = 0L
+    private fun nowMillis() = (NSDate().timeIntervalSince1970 * 1000).toLong()
+    /** Opening the app well after the rest ended: the notification already rang, so the app stays quiet. */
+    private fun lateForRest() = lastRestEnd > 0 && nowMillis() - lastRestEnd > 3000
     override fun setRestEnd(atMillis: Long?) {
+        if (atMillis != null) lastRestEnd = atMillis
         val c = UNUserNotificationCenter.currentNotificationCenter()
         c.removePendingNotificationRequestsWithIdentifiers(listOf("rest"))
         if (atMillis == null) return
-        if (!askedNotifications) { askedNotifications = true; c.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { _, _ -> } }
+        askNotifications()
         val secs = (atMillis - NSDate().timeIntervalSince1970 * 1000) / 1000.0
         if (secs < 1.0) return
         val content = UNMutableNotificationContent()
@@ -274,5 +290,54 @@ class IosPlatform : Platform {
     }
 
     /** In the app the buzz says it; in the background the scheduled notification already has. */
-    override fun restOver() { if (foreground) dispatch_async(dispatch_get_main_queue()) { alert() } }
+    override fun restOver() { if (foreground && !lateForRest()) dispatch_async(dispatch_get_main_queue()) { alert() } }
+
+    /* ---------- notification permission ---------- */
+
+    /** True when notifications for Lift Log are turned off in Settings, so rest over is silent outside the app. */
+    final override var notificationsBlocked by mutableStateOf(false)
+        private set
+    private fun askNotifications() {
+        if (askedNotifications) return
+        askedNotifications = true
+        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { _, _ -> checkNotifications() }
+    }
+    private fun checkNotifications() {
+        UNUserNotificationCenter.currentNotificationCenter().getNotificationSettingsWithCompletionHandler { st ->
+            val off = st?.authorizationStatus == UNAuthorizationStatusDenied
+            dispatch_async(dispatch_get_main_queue()) { notificationsBlocked = off }
+        }
+    }
+    override fun openNotificationSettings() {
+        NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) }
+    }
+
+    init {
+        checkNotifications()
+        // Coming back from Settings (or anywhere else): look again.
+        NSNotificationCenter.defaultCenter.addObserverForName(UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue) { _ -> checkNotifications() }
+    }
+
+    /* ---------- the lock-screen workout card ---------- */
+
+    override fun liveWorkout(info: LiveInfo?) {
+        // Ask while the app is on screen, at the start of the workout, not in the middle of the first rest.
+        if (info != null) askNotifications()
+        val h = LiveBridge.host ?: return
+        if (info == null) { h.hide(); return }
+        h.show(
+            title = info.title.ifBlank { "Workout" },
+            startSec = info.start / 1000.0,
+            restEndSec = (info.restEnd ?: 0L) / 1000.0,
+            restTotalSec = (info.restTotal ?: 0L) / 1000.0,
+            exName = info.exName.orEmpty(),
+            setLine = info.setLine.orEmpty(),
+            done = info.done,
+            total = info.total,
+        )
+    }
+
+    override fun setActionHandler(handler: (String) -> Unit) {
+        LiveBridge.onAction = { a -> dispatch_async(dispatch_get_main_queue()) { handler(a) } }
+    }
 }

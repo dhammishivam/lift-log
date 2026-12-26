@@ -65,6 +65,9 @@ interface Platform {
     fun celebrate() {}
     /** Ongoing notification while a workout runs; null removes it. */
     fun liveWorkout(info: LiveInfo?) {}
+    /** True when the phone blocks Lift Log's notifications, so rest over can't alert outside the app. Observable. */
+    val notificationsBlocked: Boolean get() = false
+    fun openNotificationSettings() {}
     /**
      * Receives taps from the notification and the home screen widget: "minus", "plus", "skip", "done",
      * "open", "empty" or "start:<routine id>". Taps that arrived before this was set are delivered now.

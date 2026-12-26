@@ -75,6 +75,7 @@ fun LiveScreen(st: AppState) {
         LaunchedEffect(st.focusEx, a.exercises.size) { st.focusEx?.let { i -> if (i < a.exercises.size) { list.animateScrollToItem(i); st.focusEx = null } } }
         LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
             if (a.exercises.isEmpty()) item { EmptyState(Ic.dumb, "Get started", "Add an exercise to start your workout.") }
+            if (!ed && st.platform.notificationsBlocked) item(key = "notif") { NotifOffCard(st) }
             firstTip(st, a)?.let { (k, t) -> item(key = "tip") { TipCard(t) { st.setSettings { s0 -> s0.copy(tips = (s0.tips ?: emptyList()) + k) } } } }
             items(a.exercises.size) { ei -> ExerciseCard(st, ctx, ei, ss(a.exercises[ei].ss)) }
             item {
@@ -458,6 +459,17 @@ private fun firstTip(st: AppState, a: app.liftlog.model.Active): Pair<String, St
             else "The rest timer runs at the bottom. Add or take off 15 seconds, or skip it."
         done >= 3 && "order" !in seen -> "order" to "Long-press an exercise name to reorder. ⋯ has warm-ups, notes and supersets."
         else -> null
+    }
+}
+
+/** Notifications are blocked: rest over can't ring while you're in another app. */
+@Composable
+private fun NotifOffCard(st: AppState) {
+    val p = LocalPal.current
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(14.dp)).background(p.acs).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Txt("Notifications are off, so rest over can't alert you while you're in another app.", Modifier.weight(1f).padding(vertical = 6.dp), size = 14.sp)
+        Btn("Turn on", { st.platform.openNotificationSettings() }, kind = BtnKind.Ghost, small = true)
     }
 }
 
