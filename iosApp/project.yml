@@ -33,6 +33,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
+        # Always build the Kotlin code optimised: the unoptimised debug build scrolls badly on a real phone.
+        KOTLIN_FRAMEWORK_BUILD_TYPE: release
     preBuildScripts:
       - name: Compile Kotlin framework
         basedOnDependencyAnalysis: false

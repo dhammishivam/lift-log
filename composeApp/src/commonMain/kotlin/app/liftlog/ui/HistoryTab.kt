@@ -63,7 +63,7 @@ private fun ProfileHeader(st: AppState) {
     val name = st.data.settings.name.orEmpty()
     var edit by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(name) }
-    val ps = profileStats(st.idx)
+    val ps = st.idx.profile
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(64.dp).clip(CircleShape).background(p.ac.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
@@ -112,11 +112,11 @@ private fun Dashboard(st: AppState) {
 @Composable
 private fun HistoryList(st: AppState) {
     val idx = st.idx; val lb = LocalLb.current; val p = LocalPal.current
-    val w0 = weekStart(st.now); val weeks = (0 until 12).map { addDays(w0, -(11 - it) * 7) }
+    val w0 = weekStart(st.today); val weeks = (0 until 12).map { addDays(w0, -(11 - it) * 7) }
     fun valOf(w: Workout) = when (st.hm) { "dur" -> (w.end - w.start) / 60000.0; "vol" -> idx.wVol(w); else -> idx.wSets(w).toDouble() }
-    val vals = weeks.mapIndexed { i, s -> val e = if (i < 11) weeks[i + 1] else Long.MAX_VALUE; idx.ws.filter { it.start in s until e }.sumOf { valOf(it) } }
+    val vals = remember(idx, st.hm, w0) { weeks.mapIndexed { i, s -> val e = if (i < 11) weeks[i + 1] else Long.MAX_VALUE; idx.ws.filter { it.start in s until e }.sumOf { valOf(it) } } }
     val mx = maxOf(1.0, vals.maxOrNull() ?: 0.0); val v = vals[st.wsel]
-    val months = idx.ws.groupBy { val d = ldt(it.start); d.year * 12 + d.monthNumber }
+    val months = idx.byMonth
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
         item { ProfileHeader(st); Dashboard(st) }
         item {
@@ -141,7 +141,7 @@ private fun HistoryList(st: AppState) {
         }
         months.forEach { (_, list) ->
             item { Label(ldt(list[0].start).let { monthLabel(it.year, it.monthNumber) }) }
-            items(list, key = { it.id }) { w -> WorkoutCard(st, w) }
+            items(list, key = { it.id }, contentType = { "w" }) { w -> WorkoutCard(st, w) }
         }
     }
 }
@@ -178,7 +178,7 @@ fun bestSet(type: String, sets: List<app.liftlog.model.WSet>, lb: Boolean): Stri
 @Composable
 internal fun CalendarView(st: AppState) {
     val idx = st.idx; val p = LocalPal.current
-    val today = ldt(st.now).date
+    val today = ldt(st.today).date
     val (y, mo) = addMonths(today.year, today.monthNumber, st.cm)
     val first = LocalDate(y, mo, 1); val next = addMonths(y, mo, 1).let { LocalDate(it.first, it.second, 1) }
     val days = (startOfDay(next) - startOfDay(first)).let { ((it / 86_400_000.0) + 0.5).toInt() }
@@ -226,7 +226,7 @@ internal fun CalendarView(st: AppState) {
 internal fun MusclesView(st: AppState) {
     val idx = st.idx; val p = LocalPal.current
     val exOf: (String) -> app.liftlog.model.Exercise = { idx.exOf(it) }
-    val days = st.mu; val now = st.now; val from = now - days * 86_400_000L; val pf = from - days * 86_400_000L
+    val days = st.mu; val now = st.today; val from = now - days * 86_400_000L; val pf = from - days * 86_400_000L
     val cur = idx.ws.filter { it.start >= from }; val prev = idx.ws.filter { it.start in pf until from }
     val cnt = regionSets(cur, exOf); val pc = regionSets(prev, exOf)
     val wk = days / 7.0; val tot = cnt.values.sum(); val ptot = pc.values.sum()
@@ -323,7 +323,7 @@ private fun MuscleDetail(st: AppState, r: String, v: Double, pv: Double, wk: Dou
             Stat("Sets", setsLabel(v), Modifier.weight(1f)); Stat("Per week", setsLabel(v / maxOf(1.0, wk)), Modifier.weight(1f))
             Stat("Change", (if (v >= pv) "+" else "−") + setsLabel(kotlin.math.abs(v - pv)), Modifier.weight(1f))
         }
-        Mu(last?.let { "Last trained ${ago(st.now - it)}" } ?: "Not trained recently", Modifier.padding(top = 8.dp), size = 14.sp)
+        Mu(last?.let { "Last trained ${ago(st.today - it)}" } ?: "Not trained recently", Modifier.padding(top = 8.dp), size = 14.sp)
         Txt("Last 12 weeks", Modifier.padding(top = 12.dp), size = 14.sp, weight = FontWeight.SemiBold)
         val inRange = weeks.count { it >= 10 && it <= 20 }
         Mu("$inRange of 12 weeks in the 10–20 sets range", size = 13.sp)
@@ -351,7 +351,7 @@ private data class Ag(val n: Int, val t: Long, val v: Double, val s: Int, val p:
 @Composable
 internal fun ReportView(st: AppState) {
     val idx = st.idx; val lb = LocalLb.current
-    val today = ldt(st.now).date
+    val today = ldt(st.today).date
     val a: Long; val b: Long; val pa: Long; val label: String
     if (st.rp == "year") {
         val y = today.year + st.ro; a = monthStart(y, 1); b = monthStart(y + 1, 1); pa = monthStart(y - 1, 1); label = y.toString()

@@ -66,7 +66,7 @@ fun BodyTab(st: AppState) {
     val have = MF.filter { (k) -> idx.ms.any { it.v[k] != null } }
     val f = have.firstOrNull { it.first == st.mk } ?: have.first(); val k = f.first
     val ser = idx.ms.filter { it.v[k] != null }; val last = ser[0]; val prev = ser.getOrNull(1)
-    val from = when (st.mr) { "3M" -> st.now - 90L * 86_400_000; "1Y" -> st.now - 365L * 86_400_000; else -> 0L }
+    val from = when (st.mr) { "3M" -> st.today - 90L * 86_400_000; "1Y" -> st.today - 365L * 86_400_000; else -> 0L }
     val pts = ser.filter { it.date >= from }.map { it.date to mShow(k, it.v[k]!!, lb) }.reversed()
     val photos = idx.ms.filter { !it.photos.isNullOrEmpty() }
     Body {

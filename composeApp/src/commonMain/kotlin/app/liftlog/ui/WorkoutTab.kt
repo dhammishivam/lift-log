@@ -26,7 +26,7 @@ import app.liftlog.model.*
 @Composable
 fun WorkoutTab(st: AppState) {
     val idx = st.idx; val p = LocalPal.current
-    val ws0 = weekStart(st.now); val wk = idx.ws.filter { it.start >= ws0 }
+    val ws0 = weekStart(st.today); val wk = idx.ws.filter { it.start >= ws0 }
     val gl = idx.settings.goal ?: 0; val (cur, _) = idx.weekRuns()
     val folders = idx.rs.map { it.folder ?: "" }.distinct().sortedWith(compareBy({ if (it.isEmpty()) 1 else 0 }, { it }))
     val grouped = folders.size > 1 || (folders.firstOrNull() ?: "") != ""

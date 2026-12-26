@@ -43,7 +43,7 @@ fun App(platform: Platform) {
             launch { snapshotFlow { st.data.settings.crashReports != false }.distinctUntilChanged().collect { platform.setCrashReports(it) } }
             launch { snapshotFlow { st.data.settings.sounds != false }.distinctUntilChanged().collect { platform.setSounds(it) } }
             launch { snapshotFlow { st.liveInfo() }.distinctUntilChanged().collect { platform.liveWorkout(it) } }
-            launch { snapshotFlow { widgetInfo(st.idx, nowMs()) }.distinctUntilChanged().collect { platform.updateWidget(it) } }
+            launch { snapshotFlow { widgetInfo(st.idx, st.data.active, st.today) }.distinctUntilChanged().collect { platform.updateWidget(it) } }
             // Files shared into the app, e.g. Hevy's export opened with Lift Log.
             launch { app.liftlog.data.Incoming.files.collect { if (it.isNotEmpty()) { st.importIncoming(app.liftlog.data.Incoming.take()); app.liftlog.data.Incoming.busy.value = false } } }
         }

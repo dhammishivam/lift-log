@@ -101,7 +101,19 @@ class Index(val data: Data) {
         if (t == "wbw" || t == "bw") return ((bwAt(ts) ?: 0.0) + (if (t == "wbw") kg else 0.0)) * r
         return 0.0
     }
-    fun wVol(w: Workout): Double = w.exercises.sumOf { it2 -> val t = exOf(it2.eid).type; it2.sets.sumOf { setVol(t, it, w.start) } }
+    // Volume per saved workout, worked out once per index (the same workout object gives the same answer).
+    private val volC = HashMap<String, Pair<Workout, Double>>()
+    fun wVol(w: Workout): Double {
+        volC[w.id]?.let { (cw, v) -> if (cw === w) return v }
+        val v = w.exercises.sumOf { it2 -> val t = exOf(it2.eid).type; it2.sets.sumOf { setVol(t, it, w.start) } }
+        volC[w.id] = w to v; return v
+    }
+    /** Start of each week with a workout, oldest first. */
+    val weekStarts: List<Long> by lazy { ws.map { weekStart(it.start) }.distinct().sorted() }
+    /** Workouts by month (year * 12 + month), newest first. */
+    val byMonth: Map<Int, List<Workout>> by lazy { ws.groupBy { val d = ldt(it.start); d.year * 12 + d.monthNumber } }
+    val profile: ProfileStats by lazy { profileStats(this) }
+    private var runsC: Pair<Long, Pair<Int, Int>>? = null
     fun wSets(w: Workout): Int = w.exercises.sumOf { it.sets.size }
     fun liveStats(a: Active): Pair<Double, Int> {
         var vol = 0.0; var n = 0
@@ -141,12 +153,14 @@ class Index(val data: Data) {
     }
 
     fun weekRuns(): Pair<Int, Int> {
-        val weeks = ws.map { weekStart(it.start) }.distinct().sorted()
-        var k = weekStart(nowMs()); if (k !in weeks) k = addDays(k, -7)
+        val wk = weekStart(nowMs())
+        runsC?.let { (at, r) -> if (at == wk) return r }
+        val weeks = weekStarts.toHashSet(); val sorted = weekStarts
+        var k = wk; if (k !in weeks) k = addDays(k, -7)
         var cur = 0; while (k in weeks) { cur++; k = addDays(k, -7) }
         var best = 0; var run = 0; var prev: Long? = null
-        weeks.forEach { x -> run = if (prev != null && ((x - prev!!) / 604_800_000.0).roundToInt() == 1) run + 1 else 1; best = max(best, run); prev = x }
-        return cur to best
+        sorted.forEach { x -> run = if (prev != null && ((x - prev!!) / 604_800_000.0).roundToInt() == 1) run + 1 else 1; best = max(best, run); prev = x }
+        return (cur to best).also { runsC = wk to it }
     }
 
     /** Routine per workout name used 3+ times in the last 120 days, built from its latest session. */

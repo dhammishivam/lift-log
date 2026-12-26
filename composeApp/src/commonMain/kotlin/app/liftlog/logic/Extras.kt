@@ -152,13 +152,13 @@ fun nextRoutine(idx: Index): Routine? {
     return group[(i + 1) % group.size]
 }
 
-fun widgetInfo(idx: Index, now: Long): WidgetInfo {
+fun widgetInfo(idx: Index, active: Active?, now: Long): WidgetInfo {
     val from = now - 8L * 86_400_000
     val r = nextRoutine(idx)
     return WidgetInfo(
-        weeks = idx.ws.map { weekStart(it.start) }.distinct().sorted(),
+        weeks = idx.weekStarts,
         recent = idx.ws.filter { it.start >= from }.map { it.start to (it.end - it.start) },
-        goal = idx.settings.goal, activeStart = idx.data.active?.takeIf { it.editId == null }?.start,
+        goal = idx.settings.goal, activeStart = active?.takeIf { it.editId == null }?.start,
         nextRoutineId = r?.id, nextRoutineName = r?.name,
     )
 }

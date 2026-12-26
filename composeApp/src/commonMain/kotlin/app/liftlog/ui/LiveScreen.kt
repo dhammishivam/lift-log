@@ -64,7 +64,7 @@ fun LiveScreen(st: AppState) {
             left = { IconBtn(Ic.down, "Minimise", { st.minimize() }) },
             right = { Btn(if (ed) "Save" else "Finish", { openFinish(st) }, kind = BtnKind.Primary, small = true) })
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Stat("Duration", if (ed) dur((a.end ?: a.start) - a.start) else clock(st.now - a.start), Modifier.weight(1f), accent = true)
+            DurationStat(st, a, Modifier.weight(1f))
             Stat("Volume", wv(vol, lb), Modifier.weight(1f))
             Stat("Sets", sets.toString(), Modifier.weight(1f))
         }
@@ -91,6 +91,12 @@ fun LiveScreen(st: AppState) {
         val typing = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         if (st.restEnd > 0 && !typing) RestBar(st)
     }
+}
+
+/** Its own small scope, so the clock ticking redraws this number and not the whole workout. */
+@Composable
+private fun DurationStat(st: AppState, a: app.liftlog.model.Active, m: Modifier) {
+    Stat("Duration", if (a.editId != null) dur((a.end ?: a.start) - a.start) else clock(st.now - a.start), m, accent = true)
 }
 
 @Composable

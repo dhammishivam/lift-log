@@ -65,7 +65,15 @@ sealed class Screen {
 }
 
 class AppState(val platform: Platform, val store: Store, val scope: CoroutineScope) {
-    private val idxState = derivedStateOf { Index(store.data) }
+    // The index only depends on saved data, so ticking a set in the live workout (which changes data.active)
+    // keeps the same index instead of rebuilding it over the whole history.
+    private var lastIdx: Index? = null
+    private val idxState = derivedStateOf(referentialEqualityPolicy()) {
+        val d = store.data; val o = lastIdx
+        if (o != null && o.data.workouts === d.workouts && o.data.routines === d.routines && o.data.customs === d.customs &&
+            o.data.measures === d.measures && o.data.settings === d.settings && o.data.pins === d.pins) o
+        else Index(d).also { lastIdx = it }
+    }
     val idx: Index get() = idxState.value
     val data: Data get() = store.data
     val lb: Boolean get() = store.data.settings.unit == "lb"
@@ -74,7 +82,10 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
     val stack = mutableStateListOf<Screen>()
     var menu by mutableStateOf<MenuReq?>(null)
     var toast by mutableStateOf<ToastMsg?>(null)
+    /** Live clock, 4 times a second: read it only in small pieces of UI (timers), never at the top of a screen. */
     var now by mutableStateOf(nowMs())
+    /** The time to the minute, for screens that need "this week" or "3 months ago" without redrawing 4 times a second. */
+    var today by mutableStateOf(nowMs() / 60_000 * 60_000)
     var restEnd by mutableStateOf(0L)
     /** Index of the first exercise just added to the live workout, so the screen can bring it into view. */
     var focusEx by mutableStateOf<Int?>(null)
@@ -149,6 +160,7 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
     private var countedSec = -1
     fun tick() {
         now = nowMs()
+        (now / 60_000 * 60_000).let { if (it != today) today = it }
         // 3, 2, 1: a short tick for each of the last three seconds of rest.
         if (restEnd > 0) { val left = ((restEnd - now + 999) / 1000).toInt(); if (left in 1..3 && left != countedSec) { countedSec = left; platform.sound("count") } }
         if (restEnd > 0 && now >= restEnd) { stopRest(); platform.sound("rest"); platform.restOver(); say("Rest over. Next set!") }

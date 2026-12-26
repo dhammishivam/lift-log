@@ -146,7 +146,7 @@ fun metricsFor(type: String): List<Metric> {
 fun ExerciseDetailScreen(st: AppState, s: Screen.ExerciseDetail) {
     val idx = st.idx; val lb = LocalLb.current; val p = LocalPal.current
     val x = idx.exOf(s.id); val t = x.type; val ms = metricsFor(t); val met = ms.firstOrNull { it.k == s.k } ?: ms[0]; val h = idx.h[x.id] ?: emptyList()
-    val from = when (s.r) { "3M" -> st.now - 90L * 86_400_000; "1Y" -> st.now - 365L * 86_400_000; else -> 0L }
+    val from = when (s.r) { "3M" -> st.today - 90L * 86_400_000; "1Y" -> st.today - 365L * 86_400_000; else -> 0L }
     val fmt: (Double) -> String = if (met.wt) ({ v -> "${fmtN(r1(v))} ${unitOf(lb)}" }) else met.fmt
     fun ptsFor(hh: List<HEntry>, m: Metric) = hh.filter { it.start >= from }.map { e -> val v = m.f(e.sets); e.start to (if (met.wt) toU(v, lb) else v) }.filter { it.second > 0 }.reversed()
     val pts = ptsFor(h, met)
