@@ -4,11 +4,27 @@ options:
   bundleIdPrefix: com.krishiv
   deploymentTarget:
     iOS: "16.0"
+schemes:
+  LiftLog:
+    build:
+      targets:
+        LiftLog: all
+    # Run from Xcode with Release: the Kotlin code is then built optimised.
+    # The unoptimised Debug build scrolls badly on a real phone.
+    run:
+      config: Release
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
 targets:
   LiftLog:
     type: application
     platform: iOS
-    scheme: {}
     sources: [iosApp]
     info:
       path: iosApp/Info.plist
@@ -33,8 +49,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
-        # Always build the Kotlin code optimised: the unoptimised debug build scrolls badly on a real phone.
-        KOTLIN_FRAMEWORK_BUILD_TYPE: release
     preBuildScripts:
       - name: Compile Kotlin framework
         basedOnDependencyAnalysis: false
