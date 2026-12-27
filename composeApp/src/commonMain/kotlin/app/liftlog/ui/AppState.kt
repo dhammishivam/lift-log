@@ -196,7 +196,7 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
         var exName: String? = null; var setLine: String? = null
         val next = nextSet(a)?.let { (ei, si) ->
             val it = a.exercises[ei]; val x = idx.exOf(it.eid); val T = typeOf(x.type)
-            val pv = prevFor(idx.prevSets(it.eid, a.start, a.editId), it.sets, si); val sg = idx.sugFor(a, ei, si)
+            val pv = prevFor(idx.prevSets(it.eid, a.start, a.editId, a.routineId, it.hist), it.sets, si); val sg = idx.sugFor(a, ei, si)
             var q = it.sets[si]
             T.f.forEach { f -> if (fieldVal(q, f, lb) == null) parseNum(phv(it, si, f, pv, sg, lb))?.let { v -> q = withField(q, f, v, lb) } }
             val vals = if (T.f.any { f -> fieldVal(q, f, lb) != null }) " · " + fmtSet(x.type, q, lb) else ""
@@ -287,11 +287,12 @@ class AppState(val platform: Platform, val store: Store, val scope: CoroutineSco
 
     fun fromTemplate(title: String, routineId: String?, exs: List<ExItem>) = Active(
         id = "w_" + rid(), start = nowMs(), title = title, routineId = routineId,
-        exercises = exs.map { it2 -> ExItem(it2.eid, it2.note, it2.rest ?: idx.restFor(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, p = SetVals(s.kg, s.reps, s.km, s.sec)) }) },
+        exercises = exs.map { it2 -> ExItem(it2.eid, it2.note, it2.rest ?: idx.restFor(it2.eid), it2.ss, it2.sets.map { s -> WSet(t = s.t, p = SetVals(s.kg, s.reps, s.km, s.sec)) }, it2.hist) },
     )
-    fun blankItem(eid: String): ExItem {
-        val p = idx.prevSets(eid, nowMs(), null)
-        return ExItem(eid, "", idx.restFor(eid), null, p?.map { WSet(t = it.t) } ?: listOf(WSet()))
+    /** A new exercise card: as many sets as last time (from routine [rid]'s history when there is one). */
+    fun blankItem(eid: String, rid: String? = null, hist: String? = null): ExItem {
+        val p = idx.prevSets(eid, nowMs(), null, rid, hist)
+        return ExItem(eid, "", idx.restFor(eid), null, p?.map { WSet(t = it.t) } ?: listOf(WSet()), hist)
     }
 
     /* ---------- other actions ---------- */

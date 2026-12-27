@@ -43,6 +43,12 @@ data class ExItem(
     val rest: Int? = null,
     val ss: Int? = null,
     val sets: List<WSet> = emptyList(),
+    /**
+     * Where this exercise's "previous" sets come from in a routine: null = this routine's own last session (else
+     * the latest anywhere), "new" = only this routine, "all" = the latest anywhere, or another routine's id.
+     * Records, best lifts and charts always use every workout.
+     */
+    val hist: String? = null,
 )
 
 @Serializable

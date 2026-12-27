@@ -67,7 +67,21 @@ class Index(val data: Data) {
     fun cue(x: Exercise): String? = x.cue?.takeIf { it.isNotBlank() } ?: CUES[x.name]
     fun pin(eid: String): String = data.pins.n[eid] ?: ""
 
-    fun prevSets(eid: String, start: Long, excl: String?): List<WSet>? = h[eid]?.firstOrNull { it.start < start && it.wid != excl }?.sets
+    /** Did [w] come from routine [rid]? Imported Hevy workouts have no routine, so a matching title counts. */
+    fun fromRoutine(w: Workout, rid: String): Boolean =
+        w.routineId == rid || (w.routineId == null && data.routines[rid]?.name?.trim()?.equals(w.title.trim(), ignoreCase = true) == true)
+
+    /**
+     * The sets shown as "previous" for [eid] in a workout starting at [start] (skipping workout [excl]), for routine [rid]
+     * with source [hist] (see [ExItem.hist]). Without a routine it's the latest time the exercise was done anywhere.
+     */
+    fun prevSets(eid: String, start: Long, excl: String?, rid: String? = null, hist: String? = null): List<WSet>? {
+        val past = h[eid]?.asSequence()?.filter { it.start < start && it.wid != excl } ?: return null
+        val src = when (hist) { "all" -> null; null, "new" -> rid; else -> hist }
+        if (src == null) return past.firstOrNull()?.sets
+        past.firstOrNull { fromRoutine(it.w, src) }?.let { return it.sets }
+        return if (hist == "new") null else past.firstOrNull()?.sets
+    }
 
     fun lastRest(eid: String): Int = h[eid]?.firstOrNull { it.rest != null && !(it.w.src == "hevy" && it.rest == 0) }?.rest ?: settings.rest
     /** The rest time to start an exercise with: the one last picked for it, else the last one logged, else the default. */
@@ -127,7 +141,7 @@ class Index(val data: Data) {
         val it = a.exercises.getOrNull(ei) ?: return null
         val t = exOf(it.eid).type; val s = it.sets.getOrNull(si) ?: return null
         if (s.t != "n" || t !in listOf("wr", "wbw", "bw")) return null
-        val prev = prevSets(it.eid, a.start, a.editId) ?: return null
+        val prev = prevSets(it.eid, a.start, a.editId, a.routineId, it.hist) ?: return null
         val k = it.sets.take(si + 1).count { it.t == "n" } - 1
         val last = prev.filter { it.t == "n" }.getOrNull(k) ?: return null
         val lr = last.reps ?: return null

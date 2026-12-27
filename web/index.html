@@ -994,7 +994,14 @@ function index(){
     pm.n=Object.values(pm.m).reduce((q,a)=>q+a.length,0)});
   Object.values(H).forEach(a=>a.reverse());
 }
-const prevSets=(eid,start,excl)=>((H[eid]||[]).find(e=>e.start<start&&e.wid!==excl)||{}).sets||null;
+// Did workout w come from routine rid? Imported Hevy workouts have no routine, so a matching title counts.
+const fromRoutine=(w,rid)=>w.routineId===rid||(!w.routineId&&!!S.docs[rid]&&(S.docs[rid].name||'').trim().toLowerCase()===(w.title||'').trim().toLowerCase());
+// "Previous" sets for eid. In a routine (rid) they follow it.hist: unset = this routine's last session (else the latest
+// anywhere), 'new' = only this routine, 'all' = the latest anywhere, or another routine's id. Records always use everything.
+const prevSets=(eid,start,excl,rid,hist)=>{const past=(H[eid]||[]).filter(e=>e.start<start&&e.wid!==excl);const src=hist==='all'?null:(!hist||hist==='new')?rid:hist;
+  if(!src)return(past[0]||{}).sets||null;const own=past.find(e=>fromRoutine(e.w,src));if(own)return own.sets;return hist==='new'?null:(past[0]||{}).sets||null};
+const ridOf=m=>m.kind==='routine'?m.id:m.routineId;
+const pvSets=(m,it)=>prevSets(it.eid,m.start||Date.now(),m.editId,ridOf(m),it.hist);
 const prVal=(k,s)=>{const v=setM(s);return k==='w'?Wt(v.w):k==='orm'?Wt(Math.round(v.orm*10)/10):k==='vol'?Wv(v.vol):k==='reps'?`${fmtN(v.reps)} reps`:k==='sec'?fmtSec(v.sec):`${fmtN(v.km)} km`};
 /** Records as [exercise, what] pairs: from a saved workout's marks, or from the ticked sets of the live one. */
 const wRecs=w=>{const pm=PRM[w.id]||{m:{}},out=[];w.exercises.forEach((it,ei)=>it.sets.forEach((s,si)=>(pm.m[ei+':'+si]||[]).forEach(k=>out.push([ex(it.eid).name,PRL[k]+' '+prVal(k,s)]))));return out};
@@ -1236,7 +1243,7 @@ function ssInfo(m){const o=[];m.exercises.forEach(e=>{if(e.ss!=null&&!o.includes
 function normSS(m){const c={};m.exercises.forEach(e=>{if(e.ss!=null)c[e.ss]=(c[e.ss]||0)+1});m.exercises.forEach((e,i)=>{const nx=m.exercises[i+1],pv=m.exercises[i-1];if(e.ss!=null&&(c[e.ss]<2||!((nx&&nx.ss===e.ss)||(pv&&pv.ss===e.ss))))delete e.ss})}
 function cards(m,mode){const si=ssInfo(m);return m.exercises.map((it,ei)=>card(m,it,ei,mode,si(it.ss))).join('')}
 function card(m,it,ei,mode,ssi){const x=ex(it.eid),T=TYPES[x.type]||TYPES.wr,live=mode!=='rt',tm=live&&x.type==='dur',cls=(T.f.length===1?'c1 ':'')+(live?'':'rt')+(tm?' tm':''),pin=pinOf(it.eid);
-  const prev=prevSets(it.eid,m.start||Date.now(),m.editId),coach=live&&!m.editId,stl=coach&&stalled(it.eid);let n=0,up=false;
+  const prev=pvSets(m,it),coach=live&&!m.editId,stl=coach&&stalled(it.eid);let n=0,up=false;
   const rows=it.sets.map((s,si)=>{const lab=s.t==='n'?++n:s.t.toUpperCase(),pv=prevFor(prev,it.sets,si),sg=live&&!s.done?sugFor(m,it,si):null;if(sg&&sg.up)up=true;
     const run=TMR&&TMR.m===m&&TMR.ei===ei&&TMR.si===si;return`<div class="row ${cls} ${live&&s.done?'done':''} ${s.pr?'pr':''} ${run?'run':''}" data-ei="${ei}" data-si="${si}"><button class="sl t-${s.t}" data-a="settype" data-ei="${ei}" data-si="${si}" aria-label="Set ${lab} type">${lab}${s.rpe?`<small>@${s.rpe}</small>`:''}</button><button class="pv" data-a="usepv" data-ei="${ei}" data-si="${si}"><span>${pv?esc(fmtSet(x.type,pv)):'—'}</span><i class="tr" title="Personal record">${I.trophy}</i></button>${T.f.map((f,k)=>`<input data-f="${f}" data-ei="${ei}" data-si="${si}" class="${sg&&fv(sg,f)!==''?'sg':''}" inputmode="${f==='reps'||f==='sec'?'numeric':'decimal'}" enterkeyhint="next" autocomplete="off" value="${fv(s,f)}" placeholder="${esc(phv(it,si,f,pv,sg))}" aria-label="${hdr(x.type,f,T.h[k])}">`).join('')}${tm?`<button class="chk tb" data-a="tmr" data-ei="${ei}" data-si="${si}" aria-label="${run?'Stop timer':'Start timer'}">${run?I.stop:I.play}</button>`:''}${live?`<button class="chk" data-a="check" data-ei="${ei}" data-si="${si}" aria-label="Complete set">${I.check}</button>`:''}</div>`}).join('');
   return`<section class="card${ssi?' ssc':''}"${ssi?` style="--sc:${ssi.c}"`:''}>${ssi?`<span class="sst">Superset ${ssi.L}</span>`:''}<div class="ch"><button class="exm" data-a="exinfo" data-id="${x.id}" aria-label="How to do ${esc(x.name)}">${moFig(x,'crop')}</button><button class="exn" data-a="exinfo" data-id="${x.id}">${esc(x.name)}</button><button class="ib" data-a="exmenu" data-ei="${ei}" aria-label="Exercise options">${I.dots}</button></div>${pin?`<p class="pin">${I.pin}<span>${esc(pin)}</span></p>`:''}${coach&&stl?`<p class="stl">${I.warn} No progress in 4 weeks. Try a lighter deload week or a variation.</p>`:''}
@@ -1249,7 +1256,7 @@ const phv=(it,si,f,pv,sg)=>{if(sg&&fv(sg,f)!=='')return fv(sg,f);const s=it.sets
 /** Warm-ups line up with last session's warm-ups and working sets with working sets, each by position. */
 const prevFor=(prev,sets,si)=>{if(!prev||!sets[si])return null;const w=sets[si].t==='w',k=sets.slice(0,si).filter(q=>(q.t==='w')===w).length;return prev.filter(q=>(q.t==='w')===w)[k]||null};
 function sugFor(m,it,si){const st=settings();if(st.sug===false)return null;const t=ex(it.eid).type,s=it.sets[si];if(!s||s.t!=='n'||!['wr','wbw','bw'].includes(t))return null;
-  const prev=prevSets(it.eid,m.start||Date.now(),m.editId);if(!prev)return null;
+  const prev=pvSets(m,it);if(!prev)return null;
   const k=it.sets.slice(0,si+1).filter(x=>x.t==='n').length-1,L=prev.filter(x=>x.t==='n')[k];if(!L||!L.reps)return null;
   const T=s.p&&s.p.reps,lo=st.lo||8,hi=st.hi||12,easy=!L.rpe||L.rpe<=8.5;
   if(t==='bw')return{reps:easy&&(!T||L.reps>=T)?L.reps+1:(T||L.reps),up:0};
@@ -1262,7 +1269,7 @@ function warmupPlan(W,bar,lb){const step=lb?5:2.5,rnd=q=>Math.round(q/step)*step
 function addWarmups(m,it){const x=ex(it.eid),W=workW(m,it);if(!W)return toast('Enter your working weight first');const u=UNIT(),list=warmupPlan(W,x.equip==='Barbell'?BARS[u][0]:0,u==='lb');
   if(!list.length)return toast('Working weight is too light for warm-ups');it.sets=[...list.map(([q,r])=>({t:'w',p:{kg:fromU(q),reps:r}})),...it.sets.filter(s=>s.t!=='w')];
   toast(`${cnt(list.length,'warm-up set')} added: ${list.map(([q,r])=>`${fmtN(q)}×${r}`).join(', ')}`)}
-function workW(m,it){const si=Math.max(0,it.sets.findIndex(s=>s.t!=='w'));const s=it.sets[si];if(!s)return null;const pv=prevFor(prevSets(it.eid,m.start||Date.now(),m.editId),it.sets,si);return num(fv(s,'kg'))||num(phv(it,si,'kg',pv,sugFor(m,it,si)))}
+function workW(m,it){const si=Math.max(0,it.sets.findIndex(s=>s.t!=='w'));const s=it.sets[si];if(!s)return null;const pv=prevFor(pvSets(m,it),it.sets,si);return num(fv(s,'kg'))||num(phv(it,si,'kg',pv,sugFor(m,it,si)))}
 const modelOf=sh=>sh.kind==='live'?A:sh.st.r;
 const touch=sh=>{if(sh.kind==='live')saveActive()};
 
@@ -1289,14 +1296,28 @@ function tick(){const now=Date.now();if(TMR){if(!SH.includes(TMR.sh))TMR=null;el
   if(REST.end&&now>=REST.end){REST.end=0;beep();toast('Rest over. Next set!')}
   if(rb){if(REST.end){rb.hidden=false;$('#rbt').textContent=clock(REST.end-now+999);$('#rbp').style.width=Math.max(0,(REST.end-now)/REST.total*100)+'%'}else rb.hidden=true}}
 setInterval(tick,500);
-function newSetsFor(eid){const p=prevSets(eid,Date.now(),null);return p?p.map(s=>({t:s.t})):[{t:'n'}]}
-function blankItem(eid){return{eid,note:'',rest:restFor(eid),sets:newSetsFor(eid)}}
+function newSetsFor(eid,rid,hist){const p=prevSets(eid,Date.now(),null,rid,hist);return p?p.map(s=>({t:s.t})):[{t:'n'}]}
+function blankItem(eid,rid,hist){return{eid,note:'',rest:restFor(eid),sets:newSetsFor(eid,rid,hist),...(hist?{hist}:{})}}
+const histOf=it=>it.hist?{hist:it.hist}:{};
+// Where an exercise's "previous" sets come from in routine rid. ask: the question shown when it's added.
+async function histMenu(m,ei,eid,ask){const rid=ridOf(m);if(!rid)return;const cur=(m.exercises[ei]||{}).hist||null;
+  const others=RS.filter(r=>r.id!==rid&&r.exercises.some(e=>e.eid===eid));
+  const items=[...(ask?[]:[{l:"This routine's last session",v:'_',on:!cur}]),...others.map(r=>({l:'Same as '+r.name,v:r.id,on:cur===r.id})),{l:'Start fresh for this routine',v:'new',on:cur==='new'},{l:'Latest from any workout',v:'all',on:cur==='all'}];
+  const v=await menu(ask?ex(eid).name+' is in other workouts':'Previous values for '+ex(eid).name,items,'Records and best lifts are shared everywhere. Pick where this routine’s “previous” sets come from.'+(ask?' Skip to use this routine’s own history once it has some.':''));
+  if(v==null)return false;const it=m.exercises[ei];if(!it||it.eid!==eid)return true;const h=v==='_'?null:v;
+  if(h)it.hist=h;else delete it.hist;
+  // Untouched sets follow the new source's set count; logged sets stay as they are.
+  if(!it.sets.some(s=>s.done||['kg','reps','km','sec'].some(f=>s[f]!=null)))it.sets=newSetsFor(eid,rid,h);return true}
+async function askHist(m,sh,todo){const rid=ridOf(m);if(!rid)return;
+  for(const[ei,eid]of todo){if(prevSets(eid,m.start||Date.now(),m.editId,rid,'new'))continue;
+    const others=RS.some(r=>r.id!==rid&&r.exercises.some(e=>e.eid===eid));if(!others&&!prevSets(eid,m.start||Date.now(),m.editId,null,'all'))continue;
+    await histMenu(m,ei,eid,true);if(SH.includes(sh)){paint(sh);touch(sh)}}}
 async function startWorkout(make){if(A){const v=await menu(A.editId?'You are editing a workout':'You have a workout in progress',[{l:A.editId?'Go back to it':'Resume it',v:'r'},{l:A.editId?'Drop the edit and start new':'Discard it and start new',v:'d',d:1}]);if(!v)return;if(v==='r')return openLive()}
   A=make();put('active',A);REST={end:0,total:0};openLive()}
 function openLive(){const l=liveSheet();if(l)paint(l);else openSheet('live');renderPill();wake(true)}
 let WL=null;async function wake(on){try{if(on&&settings().awake!==false&&navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){const w=WL;WL=null;await w.release()}}catch(e){WL=null}}
 const valsOf=s=>{const o={};['kg','reps','km','sec'].forEach(k=>{if(s[k]!=null)o[k]=s[k]});return o};
-const fromTemplate=(title,routineId,exs)=>({kind:'active',id:'w_'+rid(),start:Date.now(),title,routineId,exercises:exs.map(it=>({eid:it.eid,note:it.note||'',rest:it.rest??restFor(it.eid),...ssOf(it),sets:it.sets.map(s=>({t:s.t||'n',p:valsOf(s)}))}))});
+const fromTemplate=(title,routineId,exs)=>({kind:'active',id:'w_'+rid(),start:Date.now(),title,routineId,exercises:exs.map(it=>({eid:it.eid,note:it.note||'',rest:it.rest??restFor(it.eid),...ssOf(it),...histOf(it),sets:it.sets.map(s=>({t:s.t||'n',p:valsOf(s)}))}))});
 const defTitle=()=>{const h=new Date().getHours();return h<4||h>=21?'Night workout':h<12?'Morning workout':h<17?'Afternoon workout':'Evening workout'};
 
 /* ---------- finish ---------- */
@@ -1321,7 +1342,7 @@ function saveWorkout(sh){const st=sh.st,m=A;const exs=m.exercises.map(it=>({eid:
   const start=st.when,end=start+Math.max(1,num(st.min)||1)*60000,id=m.editId||m.id;
   const w={kind:'workout',id,title:(st.title||'').trim()||defTitle(),notes:st.notes||'',start,end,routineId:m.routineId||null,exercises:exs};
   put(id,w);
-  if(st.upd&&m.routineId&&S.docs[m.routineId]){const r=clone(S.docs[m.routineId]);const rn={};r.exercises.forEach(e=>{if(e.note&&rn[e.eid]==null)rn[e.eid]=e.note});r.exercises=exs.map(it=>({eid:it.eid,rest:it.rest,note:rn[it.eid]||'',...ssOf(it),sets:it.sets.map(s=>({t:s.t,...valsOf(s)}))}));r.updated=Date.now();put(r.id,r)}
+  if(st.upd&&m.routineId&&S.docs[m.routineId]){const r=clone(S.docs[m.routineId]);const rn={};r.exercises.forEach(e=>{if(e.note&&rn[e.eid]==null)rn[e.eid]=e.note});r.exercises=exs.map(it=>({eid:it.eid,rest:it.rest,note:rn[it.eid]||'',...ssOf(it),...histOf(it),sets:it.sets.map(s=>({t:s.t,...valsOf(s)}))}));r.updated=Date.now();put(r.id,r)}
   A=null;put('active',null);REST={end:0,total:0};[...SH].forEach(s=>closeSheet(s));UI.tab='history';UI.hv='list';UI.wsel=11;location.hash='history';renderMain(true);const nrec=(PRM[id]||{n:0}).n;if(m.editId==null)sound(nrec?'record':'finish');if(!(m.editId==null&&nrec&&celebrate('champ',`${cnt(nrec,'new record')}!`,`${w.title} saved`)))(m.editId||nrec)&&toast(m.editId?'Workout updated':`Workout saved. 🏆 ${cnt(nrec,'new record')}!`);openSheet('wd',{id,fresh:!m.editId})}
 
 /* ---------- workout detail ---------- */
@@ -1461,8 +1482,8 @@ function pickList(st){const q=st.q.trim().toLowerCase(),inG=x=>st.g==='All'||(GR
   return(rec.length?`<p class="mh" style="margin-top:0">Recent</p>${rec.map(x=>xRow(x,'ppick',st.sel.includes(x.id))).join('')}`:'')+`<p class="mh" ${rec.length?'':'style="margin-top:0"'}>${st.g==='All'?'All exercises':st.g}</p>${rest.map(x=>xRow(x,'ppick',st.sel.includes(x.id))).join('')}`}
 function repaintPick(sh){const l=sh.el.querySelector('#plist'),f=sh.el.querySelector('#pf'),t=l.scrollTop;l.innerHTML=pickList(sh.st);l.scrollTop=t;f.hidden=!sh.st.sel.length;f.innerHTML=`<button class="btn pri wide" data-a="padd">Add ${sh.st.sel.length} exercise${sh.st.sel.length>1?'s':''}</button>`}
 function applyPick(sh){const st=sh.st,tg=st.target;if(st.mode==='cmp'){tg.st.cmp=st.sel[0];closeSheet(sh);paint(tg);return}const m=modelOf(tg);if(!m)return closeSheet(sh);
-  if(st.mode==='replace'){const it=m.exercises[st.ei];it.eid=st.sel[0];it.sets=it.sets.map(s=>({t:s.t}));it.rest=restFor(it.eid)}
-  else st.sel.forEach(id=>m.exercises.push(blankItem(id)));
+  if(st.mode==='replace'){const it=m.exercises[st.ei];it.eid=st.sel[0];it.sets=it.sets.map(s=>({t:s.t}));it.rest=restFor(it.eid);delete it.hist}
+  else{const base=m.exercises.length;st.sel.forEach(id=>m.exercises.push(blankItem(id,ridOf(m))));setTimeout(()=>askHist(m,tg,st.sel.map((id,i)=>[base+i,id])),0)}
   closeSheet(sh);paint(tg);touch(tg);const bd=tg.el.querySelector('.bd');if(bd&&st.mode!=='replace')bd.scrollTop=bd.scrollHeight}
 R.newex=st=>{const x=st.x||{};return`<div class="hd"><button class="ib" data-a="close" aria-label="Close">${I.x}</button><h2>${st.x?'Edit exercise':'Create exercise'}</h2><button class="btn pri sm" data-a="xsave">Save</button></div>
   <div class="bd"><label class="fld"><span>Name</span><input data-f="xn" value="${esc(st.name??x.name??'')}" placeholder="e.g. Landmine Press"></label>
@@ -1483,7 +1504,7 @@ R.rt=st=>`<div class="hd"><button class="btn sm" data-a="close">Cancel</button><
   ${st.r.exercises.length?cards(st.r,'rt'):`<div class="lempty">${I.dumb}<b>Add the exercises</b><p class="mu">Set targets now; they show as hints when you start the routine.</p></div>`}
   <button class="btn pri wide addx" data-a="addEx">${I.plus} Add exercise</button></div>`;
 function saveRoutine(sh){const r=sh.st.r;r.name=(r.name||'').trim();if(!r.name)return toast('Name the routine');if(!r.exercises.length)return toast('Add at least one exercise');
-  const doc={kind:'routine',id:r.id,name:r.name,created:r.created||Date.now(),updated:Date.now(),folder:(r.folder||'').trim()||null,exercises:r.exercises.map(it=>({eid:it.eid,rest:it.rest||0,note:it.note||'',...ssOf(it),sets:it.sets.map(s=>({t:s.t,...valsOf(s)}))}))};
+  const doc={kind:'routine',id:r.id,name:r.name,created:r.created||Date.now(),updated:Date.now(),folder:(r.folder||'').trim()||null,exercises:r.exercises.map(it=>({eid:it.eid,rest:it.rest||0,note:it.note||'',...ssOf(it),...histOf(it),sets:it.sets.map(s=>({t:s.t,...valsOf(s)}))}))};
   put(doc.id,doc);closeSheet(sh);UI.tab='workout';location.hash='workout';renderMain();toast('Routine saved')}
 const editRoutine=(r,isNew)=>openSheet('rt',{r:{...clone(r),start:Date.now()},isNew});
 const blankRoutine=()=>({kind:'routine',id:'r_'+rid(),name:'',exercises:[]});
@@ -2118,12 +2139,13 @@ document.addEventListener('click',async e=>{
   case'discard':if(await confirmD(A.editId?'Cancel editing?':'Discard this workout?',A.editId?'Your changes are dropped; the saved workout stays as it was.':'Everything logged in this session is lost.',A.editId?'Drop changes':'Discard workout')){A=null;put('active',null);REST={end:0,total:0};closeSheet(sh)}break;
   case'addEx':openSheet('pick',{mode:'add',target:sh,q:'',g:'All',sel:[]});break;
   case'exmenu':{const n=m.exercises.length,it=m.exercises[ei],x=ex(it.eid),nx=m.exercises[ei+1],wt=isVol(x.type);
-    const v=await menu(x.name,[...(ei<n-1&&!(it.ss!=null&&nx.ss===it.ss)?[{l:'Superset with next exercise',v:'ss'}]:[]),...(it.ss!=null?[{l:'Remove from superset',v:'uss'}]:[]),...(wt?[{l:'Add warm-up sets',v:'wu'}]:[]),...(wt&&x.equip==='Barbell'?[{l:'Plate calculator',v:'pc'}]:[]),{l:pinOf(it.eid)?'Edit pinned note':'Pin a note',v:'pin'},...(n>1?[{l:'Reorder exercises',v:'ro'}]:[]),{l:'Replace exercise',v:'r'},{l:'Remove exercise',v:'x',d:1}]);if(!v)break;
+    const v=await menu(x.name,[...(ei<n-1&&!(it.ss!=null&&nx.ss===it.ss)?[{l:'Superset with next exercise',v:'ss'}]:[]),...(it.ss!=null?[{l:'Remove from superset',v:'uss'}]:[]),...(wt?[{l:'Add warm-up sets',v:'wu'}]:[]),...(wt&&x.equip==='Barbell'?[{l:'Plate calculator',v:'pc'}]:[]),{l:pinOf(it.eid)?'Edit pinned note':'Pin a note',v:'pin'},...(ridOf(m)?[{l:'Previous values from…',v:'hist'}]:[]),...(n>1?[{l:'Reorder exercises',v:'ro'}]:[]),{l:'Replace exercise',v:'r'},{l:'Remove exercise',v:'x',d:1}]);if(!v)break;
     if(v==='pc'){const w=workW(m,it);openSheet('plate',{w:w?String(w):'',bar:BARS[UNIT()][0]});break}
     if(v==='wu')addWarmups(m,it);
     if(v==='ss'){const g=it.ss??nx.ss??(Math.max(0,...m.exercises.map(e=>e.ss??0))+1);if(nx.ss!=null&&nx.ss!==g){const o=nx.ss;m.exercises.forEach(e=>{if(e.ss===o)e.ss=g})}it.ss=g;nx.ss=g}
     if(v==='uss')delete it.ss;
     if(v==='ro'){openReorder(sh);break}
+    if(v==='hist'){await histMenu(m,ei,it.eid,false);if(SH.includes(sh)){paint(sh);touch(sh)}break}
     if(v==='r'){openSheet('pick',{mode:'replace',target:sh,ei,q:'',g:'All',sel:[]});break}
     if(v==='pin'){openSheet('pin',{eid:it.eid,t:pinOf(it.eid)});break}
     if(v==='x'){const snap=clone(m.exercises);m.exercises.splice(ei,1);toast(`${x.name} removed`,()=>{if(!SH.includes(sh))return;m.exercises.splice(0,m.exercises.length,...snap);paint(sh);touch(sh)})}normSS(m);paint(sh);touch(sh);break}
@@ -2133,9 +2155,9 @@ document.addEventListener('click',async e=>{
   case'settype':{const it=m.exercises[ei],s=it.sets[si];const v=await menu('Set',[...Object.entries(STL).map(([k,l])=>({l,v:k,on:s.t===k})),...(sh.kind==='live'?[{l:s.rpe?`RPE ${s.rpe} (change)`:'Log RPE',v:'rpe'}]:[]),{l:'Remove set',v:'x',d:1}]);if(!v)break;
     if(v==='rpe'){const q=await menu('RPE: how hard was it?',[...['10','9.5','9','8.5','8','7.5','7','6.5','6'].map(x=>({l:x==='10'?'10 · max effort':x==='9'?'9 · one rep left':x==='8'?'8 · two reps left':x==='7'?'7 · three reps left':x==='6'?'6 · four+ left':x,v:x,on:String(s.rpe)===x})),...(s.rpe?[{l:'Clear RPE',v:'c',d:1}]:[])]);if(!q)break;if(q==='c')delete s.rpe;else s.rpe=+q;paint(sh);touch(sh);break}
     if(v==='x'){const snap=clone(it.sets);it.sets.splice(si,1);toast('Set removed',()=>{if(!SH.includes(sh))return;it.sets=snap;if(sh.kind==='live')markPRs(m,ei);paint(sh);touch(sh)})}else s.t=v;if(sh.kind==='live')markPRs(m,ei);paint(sh);touch(sh);break}
-  case'usepv':{const it=m.exercises[ei],s=it.sets[si],pv=prevFor(prevSets(it.eid,m.start,m.editId),it.sets,si);if(!pv||s.done)break;Object.assign(s,valsOf(pv));paint(sh);touch(sh);break}
+  case'usepv':{const it=m.exercises[ei],s=it.sets[si],pv=prevFor(pvSets(m,it),it.sets,si);if(!pv||s.done)break;Object.assign(s,valsOf(pv));paint(sh);touch(sh);break}
   case'check':{ensureAudio();const it=m.exercises[ei],s=it.sets[si],T=TYPES[ex(it.eid).type]||TYPES.wr;
-    if(!s.done){const pv=prevFor(prevSets(it.eid,m.start,m.editId),it.sets,si);T.f.forEach(f=>{if(fv(s,f)===''){const p=phv(it,si,f,pv,sugFor(m,it,si));if(p!=='')setF(s,f,num(p))}});
+    if(!s.done){const pv=prevFor(pvSets(m,it),it.sets,si);T.f.forEach(f=>{if(fv(s,f)===''){const p=phv(it,si,f,pv,sugFor(m,it,si));if(p!=='')setF(s,f,num(p))}});
       if(T.f.every(f=>fv(s,f)===''))return toast('Enter a value first');{const pb=setProblem(ex(it.eid).type,s);if(pb)return toast(pb)}s.done=true;if(!A.editId){const nx=m.exercises[ei+1];if(it.ss!=null&&nx&&nx.ss===it.ss)toast(`Superset: next is ${ex(nx.eid).name}`);else startRest(it.rest)}}else s.done=false;
     const before=(s.pr||[]).join();markPRs(m,ei);
     if(s.done&&!(s.pr&&s.pr.join()!==before))sound('set');
@@ -2174,7 +2196,7 @@ document.addEventListener('click',async e=>{
   case'undo':{const u=UNDO;UNDO=null;const t=$('.toast');if(t)t.hidden=true;if(u)u();break}
   case'goal':{const g=settings().goal||0;const v=await menu('Weekly goal',[...[1,2,3,4,5,6,7].map(n=>({l:`${n} workout${n>1?'s':''} a week`,v:String(n),on:n===g})),...(g?[{l:'No goal',v:'0'}]:[])]);if(v!=null){put('settings',{...settings(),kind:'settings',goal:+v});refresh()}break}
   case'tmr':{ensureAudio();const it=m.exercises[ei],s=it.sets[si];if(TMR&&TMR.m===m&&TMR.ei===ei&&TMR.si===si){finishTimer(false);break}if(TMR)finishTimer(false);
-    if(s.done){toast('Untick the set to time it again');break}const pv=prevFor(prevSets(it.eid,m.start,m.editId),it.sets,si);TMR={m,sh,ei,si,start:Date.now(),tgt:num(fv(s,'sec'))||num(phv(it,si,'sec',pv,null))||0};paint(sh);break}
+    if(s.done){toast('Untick the set to time it again');break}const pv=prevFor(pvSets(m,it),it.sets,si);TMR={m,sh,ei,si,start:Date.now(),tgt:num(fv(s,'sec'))||num(phv(it,si,'sec',pv,null))||0};paint(sh);break}
   case'pinedit':openSheet('pin',{eid:d.id,t:pinOf(d.id)});break;
   case'roopen':if(m&&m.exercises.length>1)openReorder(sh);break;
   case'rodone':{const t=sh.st.target,mm=modelOf(t),snap=sh.st.items;mm.exercises.splice(0,mm.exercises.length,...sh.st.order.map(i=>snap[i]));normSS(mm);closeSheet(sh);paint(t);touch(t);break}

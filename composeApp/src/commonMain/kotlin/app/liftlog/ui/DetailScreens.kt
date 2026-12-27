@@ -319,7 +319,7 @@ fun RoutineEditorScreen(st: AppState, s: Screen.RoutineEditor) {
     }
     Column(Modifier.fillMaxSize()) {
         TopBar(if (s.isNew) "New routine" else "Edit routine", left = { Btn("Cancel", { st.close(s) }, small = true, kind = BtnKind.Ghost) }, right = { Btn("Save", { save() }, kind = BtnKind.Primary, small = true) })
-        val ctx = CardCtx(false, s.start, null, null, r.exercises) { l -> s.r = s.r.copy(exercises = l) }
+        val ctx = CardCtx(false, s.start, null, null, r.exercises, r.id, { s.r.exercises }) { l -> s.r = s.r.copy(exercises = l) }
         val ss = ssInfo(r.exercises)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
             item {

@@ -39,7 +39,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** What an exercise card edits: the live workout or a routine draft. */
-class CardCtx(val live: Boolean, val start: Long, val editId: String?, val active: Active?, val items: List<ExItem>, val set: (List<ExItem>) -> Unit)
+/** [rid] is the routine whose history "previous" follows; [get] reads the current list (after [set]). */
+class CardCtx(val live: Boolean, val start: Long, val editId: String?, val active: Active?, val items: List<ExItem>, val rid: String?,
+              val get: () -> List<ExItem>, val set: (List<ExItem>) -> Unit)
 
 /** Hint shown in an empty field: suggestion, then routine target, then last session, then the set above. */
 fun phv(item: ExItem, si: Int, f: String, pv: WSet?, sg: Sug?, lb: Boolean): String {
@@ -69,7 +71,7 @@ fun LiveScreen(st: AppState) {
             Stat("Sets", sets.toString(), Modifier.weight(1f))
         }
         Divider()
-        val ctx = CardCtx(true, a.start, a.editId, a, a.exercises) { st.setItems(it) }
+        val ctx = CardCtx(true, a.start, a.editId, a, a.exercises, a.routineId, { st.data.active?.exercises ?: emptyList() }) { st.setItems(it) }
         val ss = ssInfo(a.exercises)
         val list = androidx.compose.foundation.lazy.rememberLazyListState()
         LaunchedEffect(st.focusEx, a.exercises.size) { st.focusEx?.let { i -> if (i < a.exercises.size) { list.animateScrollToItem(i); st.focusEx = null } } }
@@ -118,7 +120,52 @@ private fun RestBar(st: AppState) {
 }
 
 fun pickToAdd(st: AppState, ctx: CardCtx) {
-    st.push(Screen.Picker("add") { ids -> if (ctx.live && ids.isNotEmpty()) st.focusEx = ctx.items.size; ctx.set(ctx.items + ids.map { st.blankItem(it) }) })
+    st.push(Screen.Picker("add") { ids ->
+        if (ctx.live && ids.isNotEmpty()) st.focusEx = ctx.items.size
+        val base = ctx.items.size
+        ctx.set(ctx.items + ids.map { st.blankItem(it, ctx.rid) })
+        askHistory(st, ctx, ids.mapIndexed { i, id -> base + i to id })
+    })
+}
+
+/**
+ * Adding an exercise that's also in other routines (or has history) to a routine without its own history: ask where
+ * its "previous" sets should come from. One question per exercise; dismissing keeps the default.
+ */
+private fun askHistory(st: AppState, ctx: CardCtx, todo: List<Pair<Int, String>>) {
+    val rid = ctx.rid ?: return
+    val (ei, eid) = todo.firstOrNull() ?: return
+    val rest = todo.drop(1); val idx = st.idx
+    val own = idx.prevSets(eid, ctx.start, ctx.editId, rid, "new") != null
+    val others = idx.rs.filter { r -> r.id != rid && r.exercises.any { e -> e.eid == eid } }
+    if (own || (others.isEmpty() && idx.prevSets(eid, ctx.start, ctx.editId, null, "all") == null)) { askHistory(st, ctx, rest); return }
+    historyMenu(st, ctx, ei, eid, ask = true) { askHistory(st, ctx, rest) }
+}
+
+/** The choice of where an exercise's "previous" sets come from, for the add question and the exercise menu. */
+private fun historyMenu(st: AppState, ctx: CardCtx, ei: Int, eid: String, ask: Boolean, then: () -> Unit = {}) {
+    val rid = ctx.rid ?: return; val idx = st.idx
+    val cur = ctx.get().getOrNull(ei)?.takeIf { it.eid == eid }?.hist
+    fun pick(h: String?) {
+        val l = ctx.get().toMutableList(); val it = l.getOrNull(ei)
+        if (it != null && it.eid == eid) {
+            // Untouched sets follow the new source's set count; logged sets stay as they are.
+            val fresh = it.sets.none { s -> s.done == true || s.kg != null || s.reps != null || s.km != null || s.sec != null }
+            l[ei] = it.copy(hist = h, sets = if (fresh) st.blankItem(eid, rid, h).sets else it.sets)
+            ctx.set(l)
+        }
+        then()
+    }
+    val others = idx.rs.filter { r -> r.id != rid && r.exercises.any { e -> e.eid == eid } }
+    val items = mutableListOf<MenuItem>()
+    if (!ask) items += MenuItem("This routine's last session", on = cur == null) { pick(null) }
+    others.forEach { r -> items += MenuItem("Same as ${r.name}", on = cur == r.id) { pick(r.id) } }
+    items += MenuItem("Start fresh for this routine", on = cur == "new") { pick("new") }
+    items += MenuItem("Latest from any workout", on = cur == "all") { pick("all") }
+    val name = idx.exOf(eid).name
+    st.showMenu(if (ask) "$name is in other workouts" else "Previous values for $name", items,
+        "Records and best lifts are shared everywhere. Pick where this routine's “previous” sets come from." +
+            if (ask) " Skip to use this routine's own history once it has some." else "")
 }
 
 @Composable
@@ -126,7 +173,7 @@ fun ExerciseCard(st: AppState, ctx: CardCtx, ei: Int, ssi: Pair<Char, Long>?) {
     val idx = st.idx; val lb = LocalLb.current; val p = LocalPal.current
     val it = ctx.items.getOrNull(ei) ?: return
     val x = idx.exOf(it.eid); val T = typeOf(x.type); val live = ctx.live; val tm = live && x.type == "dur"
-    val prev = idx.prevSets(it.eid, ctx.start, ctx.editId)
+    val prev = idx.prevSets(it.eid, ctx.start, ctx.editId, ctx.rid, it.hist)
     val prs = if (live && ctx.active != null) idx.livePrs(ctx.active, ei) else emptyMap()
     val pin = idx.pin(it.eid)
     fun upd(f: (ExItem) -> ExItem) { ctx.set(ctx.items.toMutableList().also { l -> l[ei] = f(l[ei]) }) }
@@ -233,7 +280,7 @@ fun checkSet(st: AppState, ei: Int, si: Int) {
     val T = typeOf(idx.exOf(it.eid).type)
     val ns: WSet
     if (s.done != true) {
-        val pv = prevFor(idx.prevSets(it.eid, a.start, a.editId), it.sets, si); val sg = idx.sugFor(a, ei, si)
+        val pv = prevFor(idx.prevSets(it.eid, a.start, a.editId, a.routineId, it.hist), it.sets, si); val sg = idx.sugFor(a, ei, si)
         var q = s
         T.f.forEach { f -> if (fieldVal(q, f, lb) == null) parseNum(phv(it, si, f, pv, sg, lb))?.let { v -> q = withField(q, f, v, lb) } }
         if (T.f.all { f -> fieldVal(q, f, lb) == null }) { st.say("Enter a value first"); return }
@@ -266,7 +313,7 @@ private fun toggleTimer(st: AppState, ei: Int, si: Int) {
     if (t != null) st.finishTimer(false)
     val a = st.data.active ?: return; val it = a.exercises[ei]; val s = it.sets[si]
     if (s.done == true) { st.say("Untick the set to time it again"); return }
-    val pv = prevFor(st.idx.prevSets(it.eid, a.start, a.editId), it.sets, si)
+    val pv = prevFor(st.idx.prevSets(it.eid, a.start, a.editId, a.routineId, it.hist), it.sets, si)
     val tgt = s.sec ?: parseNum(phv(it, si, "sec", pv, null, st.lb)) ?: 0.0
     st.timer = SetTimer(ei, si, nowMs(), tgt)
 }
@@ -302,9 +349,10 @@ private fun exerciseMenu(st: AppState, ctx: CardCtx, ei: Int) {
     if (wt) m += MenuItem("Add warm-up sets") { addWarmups(st, ctx, ei) }
     if (wt && x.equip == "Barbell") m += MenuItem("Plate calculator") { st.push(Screen.Plate(workWeight(st, ctx, ei)?.let { w -> plainN(w) } ?: "")) }
     m += MenuItem(if (idx.pin(it.eid).isNotEmpty()) "Edit pinned note" else "Pin a note") { st.push(Screen.PinEditor(it.eid, idx.pin(it.eid))) }
+    if (ctx.rid != null) m += MenuItem("Previous values from…") { historyMenu(st, ctx, ei, it.eid, ask = false) }
     if (n > 1) m += MenuItem("Reorder exercises") { openReorder(st, ctx) }
     m += MenuItem("Replace exercise") {
-        st.push(Screen.Picker("replace") { ids -> val cur = ctx.items; ctx.set(cur.toMutableList().also { l -> if (ei < l.size) l[ei] = l[ei].copy(eid = ids[0], rest = idx.restFor(ids[0]), sets = l[ei].sets.map { s -> WSet(t = s.t) }) }) })
+        st.push(Screen.Picker("replace") { ids -> val cur = ctx.items; ctx.set(cur.toMutableList().also { l -> if (ei < l.size) l[ei] = l[ei].copy(eid = ids[0], rest = idx.restFor(ids[0]), sets = l[ei].sets.map { s -> WSet(t = s.t) }, hist = null) }) })
     }
     m += MenuItem("Remove exercise", danger = true) {
         val snap = items
@@ -318,7 +366,7 @@ private fun exerciseMenu(st: AppState, ctx: CardCtx, ei: Int) {
 private fun workWeight(st: AppState, ctx: CardCtx, ei: Int): Double? {
     val it = ctx.items.getOrNull(ei) ?: return null; val lb = st.lb
     val si0 = it.sets.indexOfFirst { s -> s.t != "w" }.coerceAtLeast(0); val s = it.sets.getOrNull(si0) ?: return null
-    val pv = prevFor(st.idx.prevSets(it.eid, ctx.start, ctx.editId), it.sets, si0)
+    val pv = prevFor(st.idx.prevSets(it.eid, ctx.start, ctx.editId, ctx.rid, it.hist), it.sets, si0)
     val sg = if (ctx.live && ctx.active != null) st.idx.sugFor(ctx.active, ei, si0) else null
     return fieldVal(s, "kg", lb) ?: parseNum(phv(it, si0, "kg", pv, sg, lb))
 }
