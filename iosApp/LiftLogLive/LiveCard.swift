@@ -74,22 +74,23 @@ private struct NextSet: View {
 private struct LockCard: View {
     let s: WorkoutAttributes.ContentState
 
+    // iOS caps the lock-screen card at about 160 pt tall, so everything here is kept tight:
+    // header with sets done and workout time, the rest row, a thin progress bar, then the next set.
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(s.title).font(.headline).foregroundColor(.white).lineLimit(1)
-                Spacer(minLength: 8)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(s.title).font(.subheadline.weight(.semibold)).foregroundColor(.white).lineLimit(1)
+                Spacer(minLength: 6)
+                Text("\(s.done)/\(s.total) sets ·").font(.caption.monospacedDigit()).foregroundColor(muted).lineLimit(1)
                 Text(s.start, style: .timer)
-                    .font(.subheadline.monospacedDigit()).foregroundColor(muted)
-                    .multilineTextAlignment(.trailing).frame(maxWidth: 80, alignment: .trailing)
+                    .font(.caption.monospacedDigit()).foregroundColor(muted)
+                    .multilineTextAlignment(.trailing).frame(width: 44, alignment: .trailing)
             }
             if let end = s.restEnd {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Rest").font(.caption).foregroundColor(muted)
-                        Text(timerInterval: min(Date(), end)...end, countsDown: true)
-                            .font(.system(size: 34, weight: .bold).monospacedDigit()).foregroundColor(lime)
-                    }
+                HStack(alignment: .center, spacing: 6) {
+                    Text(timerInterval: min(Date(), end)...end, countsDown: true)
+                        .font(.system(size: 30, weight: .bold).monospacedDigit()).foregroundColor(lime)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 4)
                     if #available(iOS 17.0, *) {
                         CardButton("−15", "minus")
@@ -107,9 +108,9 @@ private struct LockCard: View {
                     if #available(iOS 17.0, *) { CardButton("Done", "done", primary: true) }
                 }
             }
-            Text("\(s.done) of \(s.total) sets done").font(.caption).foregroundColor(muted)
         }
-        .padding(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }
 
@@ -124,7 +125,7 @@ private struct CardButton: View {
         Button(intent: CardActionIntent(action)) {
             Text(label).font(.subheadline.weight(.semibold))
                 .foregroundColor(primary ? ink : .white)
-                .padding(.horizontal, 12).padding(.vertical, 8)
+                .padding(.horizontal, 11).padding(.vertical, 7)
                 .background(primary ? lime : surface, in: RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)
